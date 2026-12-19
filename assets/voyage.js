@@ -22,7 +22,7 @@
   var OL = '#2b2117';       // outline ink
   var LWK = 1;              // outline weight; thicker in pixel mode so lines survive the small buffer
   var TOUR = ['home', 'two-regions', 'offline', 'gateway', 'licenses', 'discovery', 'backend', 'shipyard', 'skills', 'life', 'ai', 'contact'];
-  var PLACES = {
+  var SEA_PLACES = {
     'home':        { x: 1350, y: 1350, r: 175, h: 16, seed: 3,  tall: 140 },
     'two-regions': { x: 1950, y: 780,  r: 165, h: 18, seed: 8,  tall: 150 },
     'offline':     { x: 2750, y: 560,  r: 155, h: 14, seed: 21, tall: 105 },
@@ -85,16 +85,21 @@
     return d + 'Z';
   }
 
-  var ISLES = TOUR.map(function (id) {
-    var sec = doc.getElementById(id), p = PLACES[id], o = {};
-    for (var k in p) o[k] = p[k];
-    o.id = id; o.sec = sec; o.name = sec.getAttribute('data-name'); o.kicker = sec.getAttribute('data-kicker');
-    o.shape = makeShape(p.seed, p.r);
-    o.g = p.grass || (p.rock ? 0.86 : 0.9);
-    return o;
-  });
-  var byId = {};
-  ISLES.forEach(function (is) { byId[is.id] = is; });
+  // The places of the current world: islands at sea, stations in the gym. Rebuilt when the world changes.
+  var G = null, ISLES = [], byId = {};
+  function buildPlaces() {
+    ISLES = TOUR.map(function (id) {
+      var sec = doc.getElementById(id), p = G.places[id], o = {};
+      for (var k in p) o[k] = p[k];
+      o.id = id; o.sec = sec; o.kicker = sec.getAttribute('data-kicker');
+      o.name = (G.names && G.names[id]) || sec.getAttribute('data-name');
+      o.shape = G.shape ? G.shape(p) : makeShape(p.seed, p.r);
+      o.g = p.grass || (p.rock ? 0.86 : 0.9);
+      return o;
+    });
+    byId = {};
+    ISLES.forEach(function (is) { byId[is.id] = is; });
+  }
 
   // Small rocks to give the open water some texture. Seeded, kept clear of islands and the start.
   var ROCKS = [];
@@ -102,7 +107,7 @@
     var R = rng(909), tries = 0;
     while (ROCKS.length < 18 && tries++ < 600) {
       var x = 160 + R() * (WORLD.w - 320), y = 160 + R() * (WORLD.h - 320), ok = true;
-      for (var i = 0; i < ISLES.length && ok; i++) if (Math.hypot(x - ISLES[i].x, (y - ISLES[i].y) / SQ) < ISLES[i].r * 1.9 + 120) ok = false;
+      for (var id in SEA_PLACES) { var P = SEA_PLACES[id]; if (Math.hypot(x - P.x, (y - P.y) / SQ) < P.r * 1.9 + 120) { ok = false; break; } }
       for (var j = 0; j < ROCKS.length && ok; j++) if (Math.hypot(x - ROCKS[j].x, y - ROCKS[j].y) < 260) ok = false;
       if (x > 3450 && y > 2350) ok = false; // the serpent's corner
       if (ok) ROCKS.push({ x: x, y: y, s: 0.7 + R() * 0.7, seed: (R() * 1e6) | 0 });
@@ -688,14 +693,22 @@
     if (is.rock) return { top0: '#a8b6a6', top1: '#86968a', cliff: '#7d7a72', cliffDark: '#5f5c56', tuft: '#6f8270' };
     return { top0: '#98d872', top1: '#64b24c', cliff: '#b98247', cliffDark: '#8d5d31', tuft: '#4d9a3c' };
   }
+  // Every place is painted once into its own canvas (a sprite) and stamped each frame.
   function paintIsle(is) {
-    var r = is.r, padX = r * 1.75, top = r * SQ + is.h + is.tall, bottom = r * 1.75 * SQ + 8;
-    var w = padX * 2, h = top + bottom, S = spriteScale;
-    var cv = doc.createElement('canvas');
-    cv.width = Math.ceil(w * S); cv.height = Math.ceil(h * S);
+    var b = G.box(is), S = spriteScale, cv = doc.createElement('canvas');
+    cv.width = Math.ceil(b.w * S); cv.height = Math.ceil(b.h * S);
     // in pixel mode the frame is read back every tick, so keep sprites on the CPU side too
-    var ctx = cv.getContext('2d', { willReadFrequently: pixel }), R = rng(is.seed * 31 + 7), pts = is.shape.pts, C = islandColors(is), i;
-    ctx.scale(S, S); ctx.translate(padX, top);
+    var c = cv.getContext('2d', { willReadFrequently: pixel });
+    c.scale(S, S); c.translate(-b.x, -b.y);
+    G.paint(c, is, rng(is.seed * 31 + 7));
+    is.sprite = cv; is.spriteBox = b;
+  }
+  function seaBox(is) {
+    var r = is.r, padX = r * 1.75, top = r * SQ + is.h + is.tall, bottom = r * 1.75 * SQ + 8;
+    return { x: -padX, y: -top, w: padX * 2, h: top + bottom };
+  }
+  function seaPaint(ctx, is, R) {
+    var r = is.r, pts = is.shape.pts, C = islandColors(is), i;
 
     // shallow water glow
     for (i = 0; i < 8; i++) { ctx.beginPath(); trace(ctx, pts, 1.62 - i * 0.06, 0, 0); ctx.fillStyle = 'rgba(160,242,232,.11)'; ctx.fill(); }
@@ -727,7 +740,6 @@
     }
     ctx.restore();
     LAND[is.id].paint(ctx, is, R);
-    is.sprite = cv; is.spriteBox = { x: -padX, y: -top, w: w, h: h };
   }
 
   var cloudSprites = [], CLOUDS = [];
@@ -753,7 +765,7 @@
     return cv;
   }
   var blobLight = softBlob('130,225,250', 0.22), blobFog = softBlob('255,255,255', 0.55);
-  function paintAll() { ISLES.forEach(paintIsle); paintClouds(); labelW = {}; }
+  function paintAll() { ISLES.forEach(paintIsle); if (G.paintExtra) G.paintExtra(spriteScale, pixel); labelW = {}; }
 
   /* --------------------------------------------------------------- the ship */
   // The Uptime is a small 3D model: x runs stern to bow, y from port (-) to starboard (+), z up.
@@ -999,6 +1011,7 @@
   /* --------------------------------------------------------------- the crew */
   // Original characters. Feet at the origin, facing right, about 40 units tall.
   var CREW = { vijay: 'Vijay', bolt: 'Bolt', mira: 'Mira', pip: 'Pip' };
+  var STEP = 0, WALK = false, OUTFIT = 'sea';   // walk cycle phase, and which clothes the crew wear
   function limb(c, pts, col, w) {
     c.beginPath(); c.moveTo(pts[0][0], pts[0][1]);
     for (var i = 1; i < pts.length; i++) c.lineTo(pts[i][0], pts[i][1]);
@@ -1008,18 +1021,31 @@
   }
   function dot(c, x, y, r, col) { c.beginPath(); c.arc(x, y, r, 0, TAU); c.fillStyle = col || OL; c.fill(); }
   function arm(c, t, pose, col, hand, front, dy) {
-    var sx = front ? 2.5 : -0.5, pts;
+    var sx = front ? 2.5 : -0.5, pts, bell = false;
     dy = dy || 0;   // shoulders sit lower on some of the crew
     if (pose === 'helm') pts = [[sx, -19], [sx + 5, -15.5], [sx + 9.5, -16.5 + (front ? 0 : 1.5)]];
     else if (pose === 'wave' && front) { var w = reduceMotion ? 0 : Math.sin(t * 9) * 2.2; pts = [[sx, -19], [sx + 4.5, -24], [sx + 6 + w, -30]]; }
+    else if (pose === 'lift') {
+      // alternating dumbbell curls: the forearm swings up round the elbow
+      var ph = reduceMotion ? 0.6 : (Math.sin(t * 4.2 + (front ? 0 : Math.PI)) + 1) / 2, a = 0.35 + ph * 2.3, ex = sx + 1.2, ey = -13.2;
+      pts = [[sx, -19], [ex, ey], [ex + Math.sin(a) * 6.4, ey + Math.cos(a) * 6.4]]; bell = true;
+    }
+    else if (pose === 'walk') { var sw = Math.sin(STEP) * (front ? 1 : -1) * 2.6; pts = [[sx, -19], [sx + 0.8 + sw * 0.6, -14], [sx + 1.2 + sw * 1.4, -10]]; }
     else pts = [[sx, -19], [sx + 2.2, -14], [sx + 3, -10]];
     pts = pts.map(function (p) { return [p[0], p[1] + dy]; });
     limb(c, pts, col, 3.2);
-    var e = pts[pts.length - 1]; c.beginPath(); c.arc(e[0], e[1], 1.9, 0, TAU); fs(c, hand, 1);
+    var e = pts[pts.length - 1];
+    if (bell) {
+      c.beginPath(); c.rect(e[0] - 4.2, e[1] - 0.8, 8.4, 1.6); fs(c, '#9aa3ad', 0.7);
+      rect(c, e[0] - 5.6, e[1] - 2.9, 2.4, 5.8, 0.8); fs(c, '#2b2117', 0.7);
+      rect(c, e[0] + 3.2, e[1] - 2.9, 2.4, 5.8, 0.8); fs(c, '#2b2117', 0.7);
+    }
+    c.beginPath(); c.arc(e[0], e[1], 1.9, 0, TAU); fs(c, hand, 1);
   }
   function legs(c, col, boot) {
-    limb(c, [[-2.4, -9], [-2.8, -2]], col, 3.4); limb(c, [[2.4, -9], [2.8, -2]], col, 3.4);
-    rect(c, -6, -3, 5.4, 3, 1.2); fs(c, boot, 1); rect(c, 0.6, -3, 5.4, 3, 1.2); fs(c, boot, 1);
+    var a = WALK ? Math.sin(STEP) * 2.6 : 0, l1 = WALK ? Math.max(0, Math.cos(STEP)) * 1.4 : 0, l2 = WALK ? Math.max(0, -Math.cos(STEP)) * 1.4 : 0;
+    limb(c, [[-2.4, -9], [-2.8 + a, -2 - l1]], col, 3.4); limb(c, [[2.4, -9], [2.8 - a, -2 - l2]], col, 3.4);
+    rect(c, -6 + a, -3 - l1, 5.4, 3, 1.2); fs(c, boot, 1); rect(c, 0.6 - a, -3 - l2, 5.4, 3, 1.2); fs(c, boot, 1);
   }
   function torso(c) { c.beginPath(); c.moveTo(-6.5, -7.5); c.lineTo(-5.4, -19.5); c.quadraticCurveTo(0, -22.5, 5.4, -19.5); c.lineTo(6.5, -7.5); c.quadraticCurveTo(0, -6, -6.5, -7.5); c.closePath(); }
   var CREW_DRAW = {
@@ -1049,8 +1075,9 @@
       limb(c, [[0, -30], [0, -34.5]], '#9aa3ad', 1.2);
       c.beginPath(); c.arc(0, -36, 2.1, 0, TAU); fs(c, '#ffcf3f', 1);
       rect(c, -8, -30, 16, 13.5, 4); fs(c, '#f4f6f7', 1.4);
-      rect(c, -8, -30, 16, 3.6, 2); fs(c, '#c8372d', 1.1);
-      c.beginPath(); c.moveTo(-8, -28.5); c.lineTo(-12, -30.5); c.lineTo(-11.4, -26.5); c.closePath(); fs(c, '#c8372d', 1);
+      var band = OUTFIT === 'gym' ? '#f26b1d' : '#c8372d';   // a sweatband in the gym, a bandana at sea
+      rect(c, -8, -30, 16, 3.6, 2); fs(c, band, 1.1);
+      c.beginPath(); c.moveTo(-8, -28.5); c.lineTo(-12, -30.5); c.lineTo(-11.4, -26.5); c.closePath(); fs(c, band, 1);
       rect(c, -5.6, -25.6, 12.2, 7, 3); fs(c, '#2d3b45', 1.1);
       var eh = (t % 4) < 0.12 ? 0.6 : 3;
       c.fillStyle = '#4fe0ff'; rect(c, -2.8, -22.2 - eh / 2, 2.4, eh, 1); c.fill(); rect(c, 2.2, -22.2 - eh / 2, 2.4, eh, 1); c.fill();
@@ -1075,7 +1102,7 @@
       arm(c, t, pose, '#fff4dc', skin, true);
     },
     pip: function (c, t, pose) {
-      var flap = pose === 'wave' && !reduceMotion ? Math.sin(t * 12) * 0.6 : 0;
+      var flap = (pose === 'wave' || pose === 'lift') && !reduceMotion ? Math.sin(t * 12) * 0.6 : 0;
       c.beginPath(); c.moveTo(-3, -10); c.lineTo(-11, -1); c.lineTo(-7.5, 0.5); c.lineTo(-1, -8); c.closePath(); fs(c, '#3a73c4', 1.2);
       c.beginPath(); c.moveTo(-2.5, -9); c.lineTo(-8, 1.5); c.lineTo(-4.5, 1.8); c.lineTo(0, -8); c.closePath(); fs(c, '#c8372d', 1.2);
       limb(c, [[-1, -6], [-1.5, -1]], '#f29b38', 1.2); limb(c, [[2, -6], [2.5, -1]], '#f29b38', 1.2);
@@ -1089,15 +1116,56 @@
       c.beginPath(); c.ellipse(4, -25, 3, 2.6, 0, 0, TAU); c.fillStyle = '#fff'; c.fill();
       dot(c, 4.6, -25.4, 1.1);
       c.beginPath(); c.moveTo(7, -27); c.quadraticCurveTo(12.5, -26.5, 10.5, -21); c.quadraticCurveTo(9, -23.5, 7, -22.5); c.closePath(); fs(c, '#ffcf3f', 1.2);
-      c.beginPath(); c.moveTo(-5.5, -29.5); c.quadraticCurveTo(2, -40, 9, -29.5); c.quadraticCurveTo(2, -32.5, -5.5, -29.5); c.closePath(); fs(c, '#1b1410', 1.2);
-      dot(c, 2, -33.4, 1.3, '#fff');
+      if (OUTFIT === 'gym') { c.beginPath(); c.moveTo(-3.6, -29.6); c.quadraticCurveTo(2, -32.6, 7.6, -29.2); c.strokeStyle = '#f26b1d'; c.lineWidth = 2.2 * LWK; c.stroke(); }
+      else {
+        c.beginPath(); c.moveTo(-5.5, -29.5); c.quadraticCurveTo(2, -40, 9, -29.5); c.quadraticCurveTo(2, -32.5, -5.5, -29.5); c.closePath(); fs(c, '#1b1410', 1.2);
+        dot(c, 2, -33.4, 1.3, '#fff');
+      }
     }
   };
-  function drawCrew(c, id, x, y, s, t, pose, dir) {
+  // Gym clothes for the two humans. Bolt and Pip only swap their bandana and hat for a sweatband.
+  var GYM_DRAW = {
+    vijay: function (c, t, pose) {
+      var skin = '#b9805a';
+      arm(c, t, pose, skin, skin, false);
+      legs(c, skin, '#f4f6f7');
+      c.beginPath(); c.moveTo(-6.4, -12.6); c.lineTo(6.4, -12.6); c.lineTo(6.2, -6.4); c.lineTo(0.9, -6.4); c.lineTo(0, -8.8); c.lineTo(-0.9, -6.4); c.lineTo(-6.2, -6.4); c.closePath(); fs(c, '#22262b', 1.2);
+      c.beginPath(); c.moveTo(-6.3, -11.4); c.lineTo(-6.6, -19); c.quadraticCurveTo(0, -22.8, 6.6, -19); c.lineTo(6.3, -11.4); c.quadraticCurveTo(0, -10.2, -6.3, -11.4); c.closePath(); fs(c, '#e0442f', 1.4);
+      dot(c, 2.6, -16.4, 1.3, '#fff');
+      dot(c, -0.8, -27.6, 7.2, '#1b1410');
+      c.beginPath(); c.arc(0.6, -27, 6.6, 0, TAU); fs(c, skin, 1.3);
+      c.beginPath(); c.arc(0.6, -27, 6.9, Math.PI * 1.02, Math.PI * 1.98); c.quadraticCurveTo(3, -29.6, -6.2, -27.8); c.closePath(); fs(c, '#1b1410', 1.2);
+      c.beginPath(); c.moveTo(-6.2, -29.9); c.quadraticCurveTo(0.6, -33, 7.4, -29.7); c.strokeStyle = '#f26b1d'; c.lineWidth = 2.3 * LWK; c.stroke();
+      c.beginPath(); c.arc(0.9, -26.4, 5.3, 0.3, 2.7); c.strokeStyle = '#1b1410'; c.lineWidth = 2.2 * LWK; c.stroke();
+      dot(c, 3.4, -27.9, 0.95); dot(c, 0.3, -27.9, 0.95);
+      arm(c, t, pose, skin, skin, true);
+    },
+    mira: function (c, t, pose) {
+      var skin = '#e8b796', sw = reduceMotion ? 0 : Math.sin(t * 5 + STEP) * 1.5;
+      c.beginPath(); c.moveTo(-5, -31); c.quadraticCurveTo(-13, -29 + sw, -11 + sw, -19); c.quadraticCurveTo(-8, -24, -4, -26); c.closePath(); fs(c, '#3b2612', 1.2);
+      arm(c, t, pose, skin, skin, false);
+      legs(c, '#22262b', '#f4f6f7');
+      c.beginPath(); c.moveTo(-6, -9); c.lineTo(-5.2, -19.5); c.quadraticCurveTo(0, -22, 5.2, -19.5); c.lineTo(6, -9); c.quadraticCurveTo(0, -7.6, -6, -9); c.closePath(); fs(c, '#2f9fa8', 1.4);
+      rect(c, -6.2, -10.4, 12.4, 3.6, 1.2); fs(c, '#22262b', 1.1);
+      c.beginPath(); c.arc(0.6, -27, 6.5, 0, TAU); fs(c, skin, 1.3);
+      c.beginPath(); c.arc(0.4, -27.4, 7, Math.PI * 1.0, Math.PI * 1.95); c.quadraticCurveTo(0.4, -30, -6.6, -27); c.closePath(); fs(c, '#3b2612', 1.2);
+      c.beginPath(); c.moveTo(-6.4, -29.8); c.quadraticCurveTo(0.4, -33, 7, -30); c.strokeStyle = '#ffcf3f'; c.lineWidth = 2.1 * LWK; c.stroke();
+      c.beginPath(); c.arc(-1.2, -22.4, 1.3, 0, TAU); c.strokeStyle = '#e0a326'; c.lineWidth = 0.9 * LWK; c.stroke();
+      dot(c, 3.4, -27, 0.95); dot(c, 0.3, -27, 0.95);
+      c.beginPath(); c.arc(2, -24.8, 1.4, 0.3, 2.6); c.strokeStyle = OL; c.lineWidth = 0.8 * LWK; c.stroke();
+      arm(c, t, pose, skin, skin, true);
+    }
+  };
+  // step is the walk cycle phase; outfit picks sea or gym clothes (default: the current world's).
+  function drawCrew(c, id, x, y, s, t, pose, dir, step, outfit) {
+    var pW = WALK, pS = STEP, pO = OUTFIT;
+    WALK = pose === 'walk'; STEP = step || 0; if (outfit) OUTFIT = outfit;
     c.save(); c.translate(x, y); c.scale(s * dir, s);
+    if (WALK) c.translate(0, id === 'pip' ? -Math.abs(Math.sin(STEP)) * 3.2 : -Math.abs(Math.cos(STEP)) * 0.8);
     c.lineJoin = 'round'; c.lineCap = 'round';
-    (CREW_DRAW[id] || CREW_DRAW.vijay)(c, t, pose);
+    ((OUTFIT === 'gym' && GYM_DRAW[id]) || CREW_DRAW[id] || CREW_DRAW.vijay)(c, t, pose);
     c.restore();
+    WALK = pW; STEP = pS; OUTFIT = pO;
   }
 
   /* ------------------------------------------------------------ pixel mode */
@@ -1107,7 +1175,8 @@
     '#f5dc9c', '#e2bf7a', '#c99d57', '#d6a868', '#b98552', '#9a6234', '#7a4b28', '#5a3419', '#3b2612', '#2b2117', '#161014',
     '#a8dd78', '#7cc55a', '#5aa947', '#3f8a3c', '#2b5e33', '#8bb873', '#6c9a63', '#e4dccb', '#c9c0ae', '#a3acb1', '#7d8790',
     '#5d6673', '#3a3f45', '#2d3b45', '#ff8a7a', '#e8574a', '#c8372d', '#8e2a24', '#f29b38', '#e0a326', '#ffcf3f', '#fff0a8',
-    '#3a73c4', '#2f9fa8', '#4fe0ff', '#86d8f2', '#e8b796', '#b9805a', '#9cc3dc'];
+    '#3a73c4', '#2f9fa8', '#4fe0ff', '#86d8f2', '#e8b796', '#b9805a', '#9cc3dc',
+    '#f26b1d', '#e7c28c', '#3d9a5b', '#d0603f', '#22262b', '#eef2f4', '#d5dce1'];
   var LUT = null;
   function buildLut() {
     var P = PAL.map(hexRgb), n = P.length;
@@ -1157,7 +1226,7 @@
   /* ---------------------------------------------------------------- state */
   var canvas = doc.getElementById('sea'), mainCtx = canvas.getContext('2d', { alpha: false }), ctx = mainCtx;
   var W = 0, H = 0, DPR = 1, zoom = 1, quality = 1;
-  var ship = { x: 1420, y: 1580, h: -0.5, v: 0, vx: 0, vy: 0, turn: 0, heel: 0, brace: 0, wheel: 0, wake: [], route: [] };
+  var ship = { x: 1420, y: 1580, h: -0.5, v: 0, vx: 0, vy: 0, turn: 0, heel: 0, brace: 0, wheel: 0, step: 0, dir: 1, wake: [], route: [] };
   var cam = { x: ship.x, y: ship.y };
   var auto = null;                  // autopilot target {x, y, isle, fast}
   var keys = {};
@@ -1168,10 +1237,10 @@
   var hintShown = true;
   var pixel = false, crewId = 'vijay';
   var visited = {};
-  try { (JSON.parse(localStorage.getItem('uptime.visited') || '[]') || []).forEach(function (id) { if (byId[id]) visited[id] = 1; }); } catch (e) { }
+  try { (JSON.parse(localStorage.getItem('uptime.visited') || '[]') || []).forEach(function (id) { if (TOUR.indexOf(id) >= 0) visited[id] = 1; }); } catch (e) { }
   function saveVisited() { try { localStorage.setItem('uptime.visited', JSON.stringify(Object.keys(visited))); } catch (e) { } }
   function saveTrip() {
-    try { sessionStorage.setItem('uptime.trip', JSON.stringify({ x: ship.x, y: ship.y, h: ship.h, route: ship.route.slice(-300) })); } catch (e) { }
+    try { sessionStorage.setItem('uptime.trip.' + G.id, JSON.stringify({ x: ship.x, y: ship.y, h: ship.h, route: ship.route.slice(-300) })); } catch (e) { }
   }
   function stored(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
 
@@ -1186,18 +1255,20 @@
     foundN: doc.getElementById('found-n'), foundOf: doc.getElementById('found-of'), foundBar: doc.getElementById('found-bar'),
     hint: doc.getElementById('hint'), toast: doc.getElementById('toast'),
     crewBtn: doc.getElementById('open-crew'), crewBadge: doc.getElementById('crew-badge'),
-    styleBtn: doc.getElementById('toggle-style'), styleLabel: doc.getElementById('style-label')
+    styleBtn: doc.getElementById('toggle-style'), styleLabel: doc.getElementById('style-label'),
+    modeBtn: doc.getElementById('open-mode'), gate: doc.getElementById('gate'), introCard: doc.querySelector('.intro-card'), changeMode: doc.getElementById('change-mode')
   };
-  el.foundOf.textContent = ISLES.length;
-  if (coarse) el.hint.innerHTML = 'Tap the sea to sail. Tap an island to land.';
+  el.foundOf.textContent = TOUR.length;
 
   /* ------------------------------------------------------------- geometry */
-  function margin(th) { return 36 + 38 * Math.abs(Math.cos(th)) + 70 * Math.max(0, Math.sin(th)); }
-  function edge(is, th) { return is.shape.f(th) * (is.rock ? 1.04 : 1.1); }
+  function margin(th) { return G.margin(th); }   // how far the ship or the lifter keeps from a place, by direction
+  function edge(is, th) { return is.shape.f(th) * (is.ek || (is.rock ? 1.04 : 1.1)); }
   function relTh(is, x, y) { return Math.atan2((y - is.y) / SQ, x - is.x); }
   function distSq(is, x, y) { return Math.hypot(x - is.x, (y - is.y) / SQ); }
   function dockPoint(is, fromX, fromY) {
-    var th = relTh(is, fromX, fromY), rr = edge(is, th) + margin(th) + 26;
+    var th = relTh(is, fromX, fromY);
+    if (G.dockTh) th = G.dockTh(th);
+    var rr = edge(is, th) + margin(th) + 26;
     return { x: is.x + Math.cos(th) * rr, y: is.y + Math.sin(th) * rr * SQ };
   }
   function headingTo(x, y) { return Math.atan2((y - ship.y) / SQ, x - ship.x); }
@@ -1205,7 +1276,7 @@
     var best = null, bd = 1e9;
     ISLES.forEach(function (is) {
       var th = relTh(is, ship.x, ship.y), d = distSq(is, ship.x, ship.y) - edge(is, th) - margin(th);
-      if (d < 95 && d < bd) { bd = d; best = is; }
+      if (d < G.near && d < bd) { bd = d; best = is; }
     });
     return best;
   }
@@ -1229,7 +1300,7 @@
     var base = Math.min(devicePixelRatio || 1, W < 700 ? 1.75 : 2);
     DPR = base > 1 ? Math.max(1, base * quality) : base;
     canvas.width = Math.round(W * DPR); canvas.height = Math.round(H * DPR);
-    zoom = clamp(Math.min(W / 1300, H / 820), 0.52, 1.05);
+    zoom = clamp(Math.min(W / 1300, H / 820), 0.52, 1.05) * (G && G.zoom || 1);   // the gym is seen from closer than the sea
     vgGrad = null;
     var s;
     if (pixel) { setupPixel(); s = zoom * DPR / PXD; }
@@ -1258,7 +1329,7 @@
     var r = doc.querySelector('input[name="crew"][value="' + id + '"]'); if (r) r.checked = true;
     try { localStorage.setItem('uptime.crew', id); } catch (e) { }
     drawBadge(); drawPortraits(); drawPreviews();
-    if (!init) toast(CREW[id] + ' takes the helm.');
+    if (!init) toast(G.text.crew(CREW[id]));
   }
   var portraits = [].slice.call(doc.querySelectorAll('canvas[data-crew]'));
   function drawPortrait(only, t) {
@@ -1276,16 +1347,39 @@
   }
   var demo = { h: 0.42, v: 230, heel: -0.05, brace: 0.38, wheel: 0 };
   function drawPreviews() {
+    if (!G) return;
     [].forEach.call(doc.querySelectorAll('canvas[data-style]'), function (cv) {
+      paintSmall(cv, function (c) { G.preview(c, cv.width, cv.height, T); }, cv.getAttribute('data-style') === 'pixel' ? 3 : 0);
+    });
+  }
+  function seaPreview(c, w, h) {
+    var g = c.createLinearGradient(0, 0, 0, h);
+    g.addColorStop(0, '#46bdeb'); g.addColorStop(1, '#2a98d4');
+    c.fillStyle = g; c.fillRect(0, 0, w, h);
+    c.strokeStyle = 'rgba(255,255,255,.55)'; c.lineWidth = 2.2 * LWK; c.lineCap = 'round';
+    [[0.16, 0.3], [0.82, 0.22], [0.12, 0.84], [0.88, 0.7]].forEach(function (p) { var x = p[0] * w, y = p[1] * h; c.beginPath(); c.moveTo(x - 12, y + 2); c.quadraticCurveTo(x - 5, y - 4, x, y); c.quadraticCurveTo(x + 5, y - 4, x + 12, y + 2); c.stroke(); });
+    var sc = h / 150;
+    c.save(); c.translate(w * 0.47, h * 0.84); c.scale(sc, sc); drawShip(c, 1.2, demo, crewId, 'helm'); c.restore();
+  }
+  // A plain page, for the mode picker.
+  function pagePreview(c, w, h) {
+    c.fillStyle = '#ffffff'; c.fillRect(0, 0, w, h);
+    c.fillStyle = '#eceff1'; c.fillRect(0, 0, w, h * 0.13);
+    c.fillStyle = '#1d1f23'; c.fillRect(w * 0.08, h * 0.045, w * 0.18, h * 0.045);
+    var y = h * 0.25;
+    c.fillRect(w * 0.08, y, w * 0.62, h * 0.075); c.fillRect(w * 0.08, y + h * 0.1, w * 0.44, h * 0.075);
+    c.fillStyle = '#c7ccd1';
+    for (var i = 0; i < 4; i++) c.fillRect(w * 0.08, y + h * (0.24 + i * 0.075), w * (i === 3 ? 0.5 : 0.82), h * 0.03);
+    c.fillStyle = '#1d1f23'; c.fillRect(w * 0.08, h * 0.84, w * 0.2, h * 0.08);
+    c.strokeStyle = '#c7ccd1'; c.lineWidth = 2; c.strokeRect(w * 0.31, h * 0.84, w * 0.2, h * 0.08);
+  }
+  function drawModePics() {
+    [].forEach.call(doc.querySelectorAll('canvas[data-mode-pic]'), function (cv) {
+      var m = cv.getAttribute('data-mode-pic'), Wd = WORLDS[m], o = OUTFIT;
       paintSmall(cv, function (c) {
-        var w = cv.width, h = cv.height, g = c.createLinearGradient(0, 0, 0, h);
-        g.addColorStop(0, '#46bdeb'); g.addColorStop(1, '#2a98d4');
-        c.fillStyle = g; c.fillRect(0, 0, w, h);
-        c.strokeStyle = 'rgba(255,255,255,.55)'; c.lineWidth = 2.2 * LWK; c.lineCap = 'round';
-        [[0.16, 0.3], [0.82, 0.22], [0.12, 0.84], [0.88, 0.7]].forEach(function (p) { var x = p[0] * w, y = p[1] * h; c.beginPath(); c.moveTo(x - 12, y + 2); c.quadraticCurveTo(x - 5, y - 4, x, y); c.quadraticCurveTo(x + 5, y - 4, x + 12, y + 2); c.stroke(); });
-        var sc = h / 150;
-        c.save(); c.translate(w * 0.47, h * 0.84); c.scale(sc, sc); drawShip(c, 1.2, demo, crewId, 'helm'); c.restore();
-      }, cv.getAttribute('data-style') === 'pixel' ? 3 : 0);
+        if (!Wd) { pagePreview(c, cv.width, cv.height); return; }
+        OUTFIT = Wd.outfit; Wd.preview(c, cv.width, cv.height, 1.1); OUTFIT = o;
+      }, 0);
     });
   }
   function openCrew() {
@@ -1293,8 +1387,31 @@
     if (mode === 'chart') closeChart(true);
     mode = 'intro'; keys = {}; auto = null;
     el.intro.classList.remove('leaving'); el.intro.hidden = false;
+    el.gate.hidden = true; el.introCard.hidden = false; el.intro.setAttribute('aria-labelledby', 'intro-h');
     drawPortraits();
     setTimeout(function () { var r = doc.querySelector('input[name="crew"]:checked'); if (r) r.focus({ preventScroll: true }); }, 60);
+  }
+  // The mode picker: sea, gym, or the plain page. It sits in the intro dialog, in place of the intro card.
+  function showGate() {
+    if (mode === 'panel') closePanel();
+    if (mode === 'chart') closeChart(true);
+    mode = 'intro'; keys = {}; auto = null;
+    el.intro.classList.remove('leaving'); el.intro.hidden = false;
+    el.gate.hidden = false; el.introCard.hidden = true;
+    el.toast.classList.remove('on');
+    el.intro.setAttribute('aria-labelledby', 'gate-h');
+    el.intro.scrollTop = 0;
+    drawModePics();
+    setTimeout(function () { var b = el.gate.querySelector('[data-mode="' + G.id + '"]'); if (b) b.focus({ preventScroll: true }); }, 60);
+  }
+  function pickMode(id) {
+    try { localStorage.setItem('uptime.mode', id); } catch (e) { }
+    setWorld(id);
+    el.gate.hidden = true; el.introCard.hidden = false;
+    el.intro.setAttribute('aria-labelledby', 'intro-h');
+    el.intro.scrollTop = 0;
+    drawPortraits();
+    setTimeout(function () { el.setSail.focus({ preventScroll: true }); }, 60);
   }
 
   /* -------------------------------------------------------------- input */
@@ -1304,6 +1421,7 @@
     var k = KEYMAP[e.code], inField = e.target && e.target.tagName === 'INPUT';
     if (e.code === 'KeyP' && !e.repeat) { setStyle(pixel ? 'painted' : 'pixel'); e.preventDefault(); return; }
     if (mode === 'intro') {
+      if (!el.gate.hidden) { if (e.code === 'Escape') { pickMode(G.id); e.preventDefault(); } return; }
       if (e.code === 'Escape') { startSailing(); e.preventDefault(); return; }
       if (k && !inField) startSailing();   // arrows on a radio button pick an option instead
       else return;
@@ -1379,12 +1497,13 @@
     clone.removeAttribute('id'); clone.removeAttribute('aria-labelledby');
     clone.querySelectorAll('[id]').forEach(function (n) { n.removeAttribute('id'); });
     var hd = clone.querySelector('h2, h3'); if (hd) hd.id = 'panel-title';
+    var lo = clone.querySelector('.lore'); if (lo && G.lore && G.lore[id]) lo.textContent = G.lore[id];
     el.panelBody.appendChild(clone);
     el.panelBody.scrollTop = 0;
     var first = !visited[id];
     visited[id] = 1; saveVisited(); updateFound();
     var nx = nextIsle();
-    el.panelNext.textContent = nx ? 'Sail to ' + nx.name : 'Sail home';
+    el.panelNext.textContent = nx ? G.text.go + ' ' + nx.name : G.text.home;
     el.panel.hidden = false;
     el.land.hidden = true;
     setTimeout(function () { el.panelClose.focus({ preventScroll: true }); }, 30);
@@ -1392,8 +1511,8 @@
     if (first) {
       burst(is);
       var n = Object.keys(visited).length;
-      if (n === ISLES.length) toast('Chart complete. Thanks for sailing with me.');
-      else toast('Island found: ' + is.name + ' (' + n + ' of ' + ISLES.length + ')');
+      if (n === ISLES.length) toast(G.text.complete);
+      else toast(G.text.found + ': ' + is.name + ' (' + n + ' of ' + ISLES.length + ')');
     }
   }
   function closePanel() {
@@ -1436,6 +1555,9 @@
   el.chartClose.addEventListener('click', function () { closeChart(); });
   el.chart.addEventListener('click', function (e) { if (e.target === el.chart) closeChart(); });
   el.crewBtn.addEventListener('click', openCrew);
+  el.modeBtn.addEventListener('click', showGate);
+  el.changeMode.addEventListener('click', showGate);
+  [].forEach.call(doc.querySelectorAll('#gate button[data-mode]'), function (b) { b.addEventListener('click', function () { pickMode(b.getAttribute('data-mode')); }); });
   el.styleBtn.addEventListener('click', function () { setStyle(pixel ? 'painted' : 'pixel'); });
   [].forEach.call(doc.querySelectorAll('input[name="crew"]'), function (r) { r.addEventListener('change', function () { if (r.checked) setCrew(r.value); }); });
   [].forEach.call(doc.querySelectorAll('input[name="style"]'), function (r) { r.addEventListener('change', function () { if (r.checked) setStyle(r.value); }); });
@@ -1446,25 +1568,17 @@
     var NS = 'http://www.w3.org/2000/svg';
     var svg = doc.createElementNS(NS, 'svg');
     svg.setAttribute('viewBox', '0 0 ' + WORLD.w + ' ' + WORLD.h);
-    svg.setAttribute('role', 'group'); svg.setAttribute('aria-label', 'Sea chart');
-    var s = '<defs><pattern id="grid" width="400" height="400" patternUnits="userSpaceOnUse"><path d="M400 0H0V400" fill="none" stroke="#b99a5f" stroke-width="3" stroke-dasharray="14 14" opacity=".5"/></pattern>' +
-      '<radialGradient id="vig" cx="50%" cy="50%" r="70%"><stop offset="60%" stop-color="#e9d6a6" stop-opacity="0"/><stop offset="100%" stop-color="#a77d3e" stop-opacity=".45"/></radialGradient></defs>' +
-      '<rect width="' + WORLD.w + '" height="' + WORLD.h + '" fill="#efdcae"/><rect width="' + WORLD.w + '" height="' + WORLD.h + '" fill="url(#grid)"/>' +
-      '<g transform="translate(3640 380)" fill="none" stroke="#5a3f22" stroke-width="6"><circle r="150"/><circle r="120" stroke-dasharray="10 12"/>' +
-      '<path d="M0-190L22-22 0 0-22-22Z" fill="#c8372d"/><path d="M0 190L22 22 0 0-22 22Z" fill="#5a3f22"/><path d="M190 0L22 22 0 0 22-22Z" fill="#5a3f22"/><path d="M-190 0L-22 22 0 0-22-22Z" fill="#5a3f22"/>' +
-      '<text y="-205" text-anchor="middle" font-family="Pirata One, serif" font-size="80" fill="#5a3f22" stroke="none">N</text></g>' +
-      '<text x="3700" y="2700" text-anchor="middle" font-family="Pirata One, serif" font-size="90" fill="#7a5a32" opacity=".8">Here be dragons</text>' +
-      '<g fill="#4fa36a" stroke="#3b2612" stroke-width="8"><path d="M3500 2560q40-90 80 0z"/><path d="M3610 2560q40-110 80 0z"/><path d="M3720 2560q40-90 80 0z"/><path d="M3830 2560q30-150 70-120 20 30-10 60z"/></g>' +
+    svg.setAttribute('role', 'group'); svg.setAttribute('aria-label', G.chart.label);
+    var CH = G.chart, s = CH.decor() +
       '<polyline id="chart-route" fill="none" stroke="#c8372d" stroke-width="10" stroke-dasharray="24 22" stroke-linecap="round" stroke-linejoin="round" points=""/>';
     ISLES.forEach(function (is) {
-      s += '<g class="isle-g" tabindex="0" role="button" data-id="' + is.id + '" aria-label="Sail to ' + is.name.replace(/"/g, '') + '">' +
-        '<path d="' + svgPath(is.shape.pts, 1.15, is.x, is.y) + '" fill="#f6e6bb" stroke="#3b2612" stroke-width="7"/>' +
-        '<path d="' + svgPath(is.shape.pts, 0.85, is.x, is.y) + '" fill="#a9c98a" stroke="#3b2612" stroke-width="4"/>' +
-        '<text x="' + is.x + '" y="' + Math.round(is.y + is.r * SQ * 1.15 + 80) + '" text-anchor="middle" font-family="Pirata One, serif" font-size="78" fill="#2b2117">' + is.name.replace(/&/g, '&amp;') + '</text>' +
+      s += '<g class="isle-g" tabindex="0" role="button" data-id="' + is.id + '" aria-label="' + G.text.go + ' ' + is.name.replace(/"/g, '') + '">' +
+        '<path d="' + svgPath(is.shape.pts, CH.outer, is.x, is.y) + '" fill="' + CH.fill[0] + '" stroke="#3b2612" stroke-width="7"/>' +
+        '<path d="' + svgPath(is.shape.pts, CH.inner, is.x, is.y) + '" fill="' + (CH.innerFill ? CH.innerFill(is) : CH.fill[1]) + '" stroke="#3b2612" stroke-width="4"/>' +
+        '<text x="' + is.x + '" y="' + Math.round(is.y + is.r * (is.a || 1) * SQ * 1.15 + 80) + '" text-anchor="middle" font-family="' + CH.font + '" font-size="78" fill="#2b2117">' + is.name.replace(/&/g, '&amp;') + '</text>' +
         '<g class="mark" transform="translate(' + is.x + ' ' + is.y + ')"></g></g>';
     });
-    s += '<g id="chart-ship"><circle r="46" fill="#fff" stroke="#2b2117" stroke-width="8"/><path d="M32 0Q12-17-22-13L-22 13Q12 17 32 0Z" fill="#2b2117"/></g>' +
-      '<rect width="' + WORLD.w + '" height="' + WORLD.h + '" fill="url(#vig)" pointer-events="none"/>';
+    s += CH.icon + CH.over;
     svg.innerHTML = s;
     el.chartMap.appendChild(svg);
     chartSvg = svg; chartShip = svg.querySelector('#chart-ship'); chartRoute = svg.querySelector('#chart-route');
@@ -1493,7 +1607,7 @@
       is.li.classList.toggle('seen', seen);
       is.li.querySelector('.tick').textContent = seen ? '\u2713' : (TOUR.indexOf(is.id) + 1);
     });
-    var deg = Math.atan2(Math.sin(ship.h) * SQ, Math.cos(ship.h)) * 180 / Math.PI;
+    var deg = G.chart.rotate === false ? 0 : Math.atan2(Math.sin(ship.h) * SQ, Math.cos(ship.h)) * 180 / Math.PI;
     chartShip.setAttribute('transform', 'translate(' + Math.round(ship.x) + ' ' + Math.round(ship.y) + ') rotate(' + deg.toFixed(1) + ')');
     chartRoute.setAttribute('points', ship.route.map(function (p) { return Math.round(p[0]) + ',' + Math.round(p[1]); }).join(' ') + ' ' + Math.round(ship.x) + ',' + Math.round(ship.y));
     mode = 'chart'; keys = {};
@@ -1512,11 +1626,11 @@
   // gathers way slowly, coasts when left alone, heels into turns and with the wind, and makes less way into the wind.
   function update(dt) {
     var ix = (keys.r ? 1 : 0) - (keys.l ? 1 : 0), iy = (keys.d ? 1 : 0) - (keys.u ? 1 : 0);
-    var steering = mode === 'sail', want = null, thr = 0, top = MAXV, fast = false;
+    var steering = mode === 'sail', want = null, thr = 0, top = G.maxv, fast = false;
     if (steering && (ix || iy)) { want = Math.atan2(iy, ix); thr = 1; auto = null; dropHint(); }
     else if (steering && auto) {
       var dx = auto.x - ship.x, dy = auto.y - ship.y, d = Math.hypot(dx, dy);
-      fast = !!auto.fast; top = MAXV * (fast ? 1.7 : 1);
+      fast = !!auto.fast; top = G.maxv * (fast ? 1.7 : 1);
       var near = auto.isle && d < 160 && nearIsle() === byId[auto.isle];
       if (T - auto.born > 30) auto = null;
       else if ((!auto.isle && d < 36) || near) {
@@ -1541,56 +1655,25 @@
         if (d < 300 && Math.abs(angDiff(want, ship.h)) > 1.2) thr *= 0.45;   // tight turn near the target: ease off rather than circle
       }
     }
-    var diff = want === null ? 0 : angDiff(want, ship.h);
-    var maxTurn = (1.3 + 0.9 * Math.min(1, ship.v / (MAXV * 0.6))) * (fast ? 1.2 : 1);   // radians a second, quicker with way on
-    var turnT = want === null ? 0 : clamp(diff * 2.4, -maxTurn, maxTurn);
-    ship.turn += (turnT - ship.turn) * (1 - Math.exp(-dt * 4));
-    ship.h = angDiff(ship.h + ship.turn * dt, 0);
-    ship.wheel += ship.turn * dt * 3;
-    var rel = angDiff(WIND, ship.h), ar = Math.abs(rel);
-    var windK = 0.86 + 0.14 * Math.sin(ar) - 0.2 * clamp((ar - 2.3) / 0.6, 0, 1);   // slower when heading into the wind
-    var vT = top * thr * windK * (0.3 + 0.7 * Math.max(0, Math.cos(diff)));
-    ship.v += (vT - ship.v) * (1 - Math.exp(-dt * (vT > ship.v ? (fast ? 1.4 : 1) : 1.5)));
-    ship.vx = Math.cos(ship.h) * ship.v; ship.vy = Math.sin(ship.h) * ship.v * SQ;
-    ship.x += ship.vx * dt; ship.y += ship.vy * dt;
-    ship.brace += (clamp(rel * 0.7, -0.75, 0.75) - ship.brace) * (1 - Math.exp(-dt * 1.6));
-    var heelT = clamp(ship.turn * ship.v / MAXV * 0.16 - Math.sin(rel) * 0.07 * (0.3 + ship.v / MAXV), -0.22, 0.22);
-    ship.heel += (heelT - ship.heel) * (1 - Math.exp(-dt * 2));
+    G.move(dt, want, thr, top, fast);
 
     // keep off the land
     var hit = false;
     ISLES.forEach(function (is) {
-      // the bow sticks out ahead of the ship's centre, so keep further off when pointing at the shore
-      var th = relTh(is, ship.x, ship.y), bow = Math.max(0, -Math.cos(ship.h - th)) * 34;
+      // the bow sticks out ahead of the centre, so keep further off when pointing at the shore
+      var th = relTh(is, ship.x, ship.y), bow = Math.max(0, -Math.cos(ship.h - th)) * G.bow;
       var lim = edge(is, th) + margin(th) + bow, d = distSq(is, ship.x, ship.y);
       if (d < lim) { ship.x = is.x + Math.cos(th) * lim; ship.y = is.y + Math.sin(th) * lim * SQ; hit = true; }
     });
-    ROCKS.forEach(function (r) {
-      var dx = ship.x - r.x, dy = ship.y - r.y, d = Math.hypot(dx, dy), lim = 46 * r.s + 30;
-      if (d < lim && d > 0.01) { ship.x = r.x + dx / d * lim; ship.y = r.y + dy / d * lim; hit = true; }
-    });
+    if (G.collide && G.collide()) hit = true;
     if (hit) ship.v *= Math.exp(-dt * 2.5);
     ship.x = clamp(ship.x, 80, WORLD.w - 80); ship.y = clamp(ship.y, 140, WORLD.h - 60);
-
-    // wake from the stern, spray off the bow
-    if (ship.v > 30 && (!ship.wake.length || T - ship.wake[ship.wake.length - 1].t > 0.06)) {
-      ship.wake.push({ x: ship.x - Math.cos(ship.h) * 52 * K, y: ship.y - Math.sin(ship.h) * 52 * K * SQ, h: ship.h, v: ship.v, t: T });
-    }
-    while (ship.wake.length && T - ship.wake[0].t > WAKE_LIFE) ship.wake.shift();
-    if (!reduceMotion && ship.v > MAXV * 0.5 && Math.random() < dt * 40 * (ship.v / MAXV - 0.45)) {
-      var sd = Math.random() < 0.5 ? -1 : 1, out = 40 + Math.random() * 50;
-      spray.push({ x: ship.x + Math.cos(ship.h) * 58 * K, y: ship.y + Math.sin(ship.h) * 58 * K * SQ, z: 2,
-        vx: -Math.sin(ship.h) * sd * out + ship.vx * 0.5, vy: Math.cos(ship.h) * sd * out * SQ + ship.vy * 0.5, vz: 50 + Math.random() * 60, age: 0 });
-    }
-    for (var si = spray.length - 1; si >= 0; si--) {
-      var sp = spray[si]; sp.age += dt; sp.x += sp.vx * dt; sp.y += sp.vy * dt; sp.vz -= 320 * dt; sp.z += sp.vz * dt;
-      if (sp.z < 0 || sp.age > 0.8) spray.splice(si, 1);
-    }
+    if (G.trail) G.trail(dt);
     var lr = ship.route[ship.route.length - 1];
     if (!lr || Math.hypot(ship.x - lr[0], ship.y - lr[1]) > 60) { ship.route.push([ship.x, ship.y]); if (ship.route.length > 600) ship.route.shift(); }
 
     // camera: lead the ship a little, and slide over when a panel covers part of the screen
-    var ox = 0, oy = 0, fx = ship.x, fy = ship.y - 40;
+    var ox = 0, oy = 0, fx = ship.x, fy = ship.y - G.camLift;
     if (mode === 'panel' && byId[openId]) {
       var oi = byId[openId]; fx = (oi.x + ship.x) / 2; fy = (oi.y - oi.h - 30 + ship.y) / 2;
       if (W > 760) ox = Math.min(470, W) / 2 / zoom; else oy = H * 0.36 / zoom;
@@ -1603,7 +1686,7 @@
     cam.x = hw * 2 > WORLD.w ? WORLD.w / 2 : clamp(cam.x, hw - 120, WORLD.w - hw + 120 + ox);
     cam.y = hh * 2 > WORLD.h ? WORLD.h / 2 : clamp(cam.y, hh - 160, WORLD.h - hh + 120 + oy);
 
-    CLOUDS.forEach(function (c) { c.x += dt * 9; if (c.x > WORLD.w + 300) c.x = -300; });
+    if (G.tick) G.tick(dt);
     for (var i = particles.length - 1; i >= 0; i--) {
       var p = particles[i]; p.age += dt; p.vy += 520 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= 0.99; p.r += dt * 8;
       if (p.age > p.life) particles.splice(i, 1);
@@ -1687,16 +1770,12 @@
     ctx.restore();
   }
   function drawIsle(is, t) {
-    drawFoam(is, t);
+    if (G.under) G.under(ctx, is, t);
     var b = is.spriteBox;
     ctx.drawImage(is.sprite, is.x + b.x, is.y + b.y, b.w, b.h);
     ctx.save(); ctx.translate(is.x, is.y - is.h);
-    LAND[is.id].fx(ctx, is, reduceMotion ? t * 0.4 : t);
-    if (visited[is.id]) {
-      // a little flag planted on islands you've been to
-      var fx = -is.r * is.g * 0.55, fy = is.r * is.g * SQ * 0.45;
-      flag(ctx, fx, fy - 46, 18, 12, t + is.seed, '#c8372d');
-    }
+    G.fx(ctx, is, reduceMotion ? t * 0.4 : t);
+    if (visited[is.id]) G.mark(ctx, is, t);   // a flag (or a medal) on places you've been to
     ctx.restore();
   }
   function drawRock(r, t) {
@@ -1783,7 +1862,7 @@
   }
   function drawLabels(t) {
     var nx = nextIsle(), docked = mode === 'sail' ? lastNear : (mode === 'panel' ? byId[openId] : null);
-    var size = W < 700 ? 17 : 21, font = pixel ? '600 ' + (size - 3) + 'px "Pixelify Sans", "Courier New", monospace' : '400 ' + size + 'px "Pirata One", Georgia, serif';
+    var size = W < 700 ? 17 : 21, font = pixel ? '600 ' + (size - 3) + 'px "Pixelify Sans", "Courier New", monospace' : G.labelFont(size);
     ctx.font = font; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ISLES.forEach(function (is) {
       var sx = (is.x - cam.x) * zoom + W / 2, sy = (is.y + edge(is, Math.PI / 2) * SQ + 30 - cam.y) * zoom + H / 2;
@@ -1834,11 +1913,10 @@
     if (mode === 'panel' || (mode === 'sail' && lastNear && ship.v < 80)) return 'wave';
     return ship.v < 20 && !auto ? 'idle' : 'helm';
   }
+  // One frame of the world, back to front: ground, things under, then everything that stands up sorted by y.
   function drawWorld(t, x0, y0, x1, y1) {
-    drawWater(t, x0 - 10, y0 - 10, x1 + 10, y1 + 10);
-    drawCloudShadows();
-    drawGulls(t, true);
-    drawWake();
+    G.ground(ctx, t, x0 - 10, y0 - 10, x1 + 10, y1 + 10);
+    if (G.below) G.below(ctx, t);
     drawTarget(t);
     var items = [];
     ISLES.forEach(function (is) {
@@ -1846,14 +1924,10 @@
       if (is.x + b.x + b.w < x0 - 200 || is.x + b.x > x1 + 200 || is.y + b.y + b.h < y0 - 200 || is.y + b.y > y1 + 260) return;
       items.push([is.y, function () { drawIsle(is, t); }]);
     });
-    ROCKS.forEach(function (r) {
-      if (r.x < x0 - 80 || r.x > x1 + 80 || r.y < y0 - 80 || r.y > y1 + 80) return;
-      items.push([r.y, function () { drawRock(r, t); }]);
-    });
-    if (SERPENT.x > x0 - 300 && SERPENT.x < x1 + 300 && SERPENT.y > y0 - 200 && SERPENT.y < y1 + 200) items.push([SERPENT.y, function () { drawSerpent(t); }]);
+    if (G.props) G.props(ctx, items, t, x0, y0, x1, y1);
     items.push([ship.y, function () {
-      ctx.save(); ctx.translate(ship.x, ship.y); drawShip(ctx, t, ship, crewId, shipPose()); ctx.restore();
-      drawSpray();
+      ctx.save(); ctx.translate(ship.x, ship.y); G.drawAvatar(ctx, t, ship, crewId, G.pose()); ctx.restore();
+      if (G.afterAvatar) G.afterAvatar(ctx, t);
     }]);
     items.sort(function (a, b) { return a[0] - b[0]; });
     for (var i = 0; i < items.length; i++) items[i][1]();
@@ -1862,7 +1936,7 @@
       ctx.fillStyle = p.c; ctx.fillRect(-5, -3, 10, 6); ctx.strokeStyle = OL; ctx.lineWidth = LWK; ctx.strokeRect(-5, -3, 10, 6);
       ctx.restore();
     });
-    drawGulls(t, false);
+    if (G.above) G.above(ctx, t);
   }
   function render(t) {
     var hw = W / 2 / zoom, hh = H / 2 / zoom, x0 = cam.x - hw, y0 = cam.y - hh, x1 = cam.x + hw, y1 = cam.y + hh;
@@ -1873,7 +1947,7 @@
       ctx.imageSmoothingEnabled = false;
       drawWorld(t, x0, y0, x1, y1);
       ctx.setTransform(DPR / PXD, 0, 0, DPR / PXD, 0, 0);
-      drawClouds();
+      if (G.overlay) G.overlay(t);
       quantize(lctx, LW, LH);
       ctx = mainCtx;
       ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.imageSmoothingEnabled = false;
@@ -1887,10 +1961,10 @@
     drawWorld(t, x0, y0, x1, y1);
     ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
     drawLabels(t);
-    drawClouds();
+    if (G.overlay) G.overlay(t);
     if (!vgGrad) {
       vgGrad = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.45, W / 2, H / 2, Math.max(W, H) * 0.75);
-      vgGrad.addColorStop(0, 'rgba(10,50,90,0)'); vgGrad.addColorStop(1, 'rgba(10,50,90,.28)');
+      vgGrad.addColorStop(0, 'rgba(' + G.vignette + ',0)'); vgGrad.addColorStop(1, 'rgba(' + G.vignette + ',.28)');
     }
     ctx.fillStyle = vgGrad; ctx.fillRect(0, 0, W, H);
   }
@@ -1902,7 +1976,7 @@
     var dx = nx.x - ship.x, dy = nx.y - ship.y, d = Math.hypot(dx, dy);
     el.needle.style.transform = 'rotate(' + (Math.atan2(dy, dx) * 180 / Math.PI + 90).toFixed(1) + 'deg)';
     el.nextName.textContent = nx.name;
-    el.nextDist.textContent = nextIsle() ? (d / 100).toFixed(1) + ' nm away' : 'All islands found';
+    el.nextDist.textContent = nextIsle() ? G.text.dist(d) : G.text.all;
     var near = mode === 'sail' ? nearIsle() : null;
     if (near !== lastNear) {
       lastNear = near;
@@ -1929,21 +2003,167 @@
     requestAnimationFrame(frame);
   }
 
+
+  /* ----------------------------------------------------- the sea as a world */
+  // The ship sails like a ship: it has a heading and a speed, turns at a limited rate (faster when moving),
+  // gathers way slowly, coasts when left alone, heels into turns and with the wind, and makes less way into the wind.
+  function seaMove(dt, want, thr, top, fast) {
+    var diff = want === null ? 0 : angDiff(want, ship.h);
+    var maxTurn = (1.3 + 0.9 * Math.min(1, ship.v / (MAXV * 0.6))) * (fast ? 1.2 : 1);   // radians a second, quicker with way on
+    var turnT = want === null ? 0 : clamp(diff * 2.4, -maxTurn, maxTurn);
+    ship.turn += (turnT - ship.turn) * (1 - Math.exp(-dt * 4));
+    ship.h = angDiff(ship.h + ship.turn * dt, 0);
+    ship.wheel += ship.turn * dt * 3;
+    var rel = angDiff(WIND, ship.h), ar = Math.abs(rel);
+    var windK = 0.86 + 0.14 * Math.sin(ar) - 0.2 * clamp((ar - 2.3) / 0.6, 0, 1);   // slower when heading into the wind
+    var vT = top * thr * windK * (0.3 + 0.7 * Math.max(0, Math.cos(diff)));
+    ship.v += (vT - ship.v) * (1 - Math.exp(-dt * (vT > ship.v ? (fast ? 1.4 : 1) : 1.5)));
+    ship.vx = Math.cos(ship.h) * ship.v; ship.vy = Math.sin(ship.h) * ship.v * SQ;
+    ship.x += ship.vx * dt; ship.y += ship.vy * dt;
+    ship.brace += (clamp(rel * 0.7, -0.75, 0.75) - ship.brace) * (1 - Math.exp(-dt * 1.6));
+    var heelT = clamp(ship.turn * ship.v / MAXV * 0.16 - Math.sin(rel) * 0.07 * (0.3 + ship.v / MAXV), -0.22, 0.22);
+    ship.heel += (heelT - ship.heel) * (1 - Math.exp(-dt * 2));
+  }
+  function seaCollide() {
+    var hit = false;
+    ROCKS.forEach(function (r) {
+      var dx = ship.x - r.x, dy = ship.y - r.y, d = Math.hypot(dx, dy), lim = 46 * r.s + 30;
+      if (d < lim && d > 0.01) { ship.x = r.x + dx / d * lim; ship.y = r.y + dy / d * lim; hit = true; }
+    });
+    return hit;
+  }
+  function seaTrail(dt) {
+    // wake from the stern, spray off the bow
+    if (ship.v > 30 && (!ship.wake.length || T - ship.wake[ship.wake.length - 1].t > 0.06)) {
+      ship.wake.push({ x: ship.x - Math.cos(ship.h) * 52 * K, y: ship.y - Math.sin(ship.h) * 52 * K * SQ, h: ship.h, v: ship.v, t: T });
+    }
+    while (ship.wake.length && T - ship.wake[0].t > WAKE_LIFE) ship.wake.shift();
+    if (!reduceMotion && ship.v > MAXV * 0.5 && Math.random() < dt * 40 * (ship.v / MAXV - 0.45)) {
+      var sd = Math.random() < 0.5 ? -1 : 1, out = 40 + Math.random() * 50;
+      spray.push({ x: ship.x + Math.cos(ship.h) * 58 * K, y: ship.y + Math.sin(ship.h) * 58 * K * SQ, z: 2,
+        vx: -Math.sin(ship.h) * sd * out + ship.vx * 0.5, vy: Math.cos(ship.h) * sd * out * SQ + ship.vy * 0.5, vz: 50 + Math.random() * 60, age: 0 });
+    }
+    for (var si = spray.length - 1; si >= 0; si--) {
+      var sp = spray[si]; sp.age += dt; sp.x += sp.vx * dt; sp.y += sp.vy * dt; sp.vz -= 320 * dt; sp.z += sp.vz * dt;
+      if (sp.z < 0 || sp.age > 0.8) spray.splice(si, 1);
+    }
+  }
+  var SEA = {
+    id: 'sea', outfit: 'sea', places: SEA_PLACES, start: { x: 1420, y: 1580, h: -0.5 },
+    near: 95, bow: 34, camLift: 40, maxv: MAXV, theme: '#2c9fd8', vignette: '10,50,90',
+    margin: function (th) { return 36 + 38 * Math.abs(Math.cos(th)) + 70 * Math.max(0, Math.sin(th)); },
+    box: seaBox, paint: seaPaint,
+    paintExtra: function () { paintClouds(); },
+    fx: function (c, is, t) { LAND[is.id].fx(c, is, t); },
+    mark: function (c, is, t) { flag(c, -is.r * is.g * 0.55, is.r * is.g * SQ * 0.45 - 46, 18, 12, t + is.seed, '#c8372d'); },
+    under: function (c, is, t) { drawFoam(is, t); },
+    ground: function (c, t, x0, y0, x1, y1) { drawWater(t, x0, y0, x1, y1); },
+    below: function (c, t) { drawCloudShadows(); drawGulls(t, true); drawWake(); },
+    props: function (c, items, t, x0, y0, x1, y1) {
+      ROCKS.forEach(function (r) {
+        if (r.x < x0 - 80 || r.x > x1 + 80 || r.y < y0 - 80 || r.y > y1 + 80) return;
+        items.push([r.y, function () { drawRock(r, t); }]);
+      });
+      if (SERPENT.x > x0 - 300 && SERPENT.x < x1 + 300 && SERPENT.y > y0 - 200 && SERPENT.y < y1 + 200) items.push([SERPENT.y, function () { drawSerpent(t); }]);
+    },
+    afterAvatar: function () { drawSpray(); },
+    above: function (c, t) { drawGulls(t, false); },
+    overlay: function () { drawClouds(); },
+    drawAvatar: function (c, t, s, crew, pose) { drawShip(c, t, s, crew, pose); },
+    pose: shipPose, move: seaMove, collide: seaCollide, trail: seaTrail,
+    tick: function (dt) { CLOUDS.forEach(function (c) { c.x += dt * 9; if (c.x > WORLD.w + 300) c.x = -300; }); },
+    labelFont: function (size) { return '400 ' + size + 'px "Pirata One", Georgia, serif'; },
+    preview: seaPreview,
+    chart: {
+      label: 'Sea chart', outer: 1.15, inner: 0.85, fill: ['#f6e6bb', '#a9c98a'], font: 'Pirata One, serif',
+      decor: function () { return '<defs><pattern id="grid" width="400" height="400" patternUnits="userSpaceOnUse"><path d="M400 0H0V400" fill="none" stroke="#b99a5f" stroke-width="3" stroke-dasharray="14 14" opacity=".5"/></pattern>' +
+      '<radialGradient id="vig" cx="50%" cy="50%" r="70%"><stop offset="60%" stop-color="#e9d6a6" stop-opacity="0"/><stop offset="100%" stop-color="#a77d3e" stop-opacity=".45"/></radialGradient></defs>' +
+      '<rect width="' + WORLD.w + '" height="' + WORLD.h + '" fill="#efdcae"/><rect width="' + WORLD.w + '" height="' + WORLD.h + '" fill="url(#grid)"/>' +
+      '<g transform="translate(3640 380)" fill="none" stroke="#5a3f22" stroke-width="6"><circle r="150"/><circle r="120" stroke-dasharray="10 12"/>' +
+      '<path d="M0-190L22-22 0 0-22-22Z" fill="#c8372d"/><path d="M0 190L22 22 0 0-22 22Z" fill="#5a3f22"/><path d="M190 0L22 22 0 0 22-22Z" fill="#5a3f22"/><path d="M-190 0L-22 22 0 0-22-22Z" fill="#5a3f22"/>' +
+      '<text y="-205" text-anchor="middle" font-family="Pirata One, serif" font-size="80" fill="#5a3f22" stroke="none">N</text></g>' +
+      '<text x="3700" y="2700" text-anchor="middle" font-family="Pirata One, serif" font-size="90" fill="#7a5a32" opacity=".8">Here be dragons</text>' +
+      '<g fill="#4fa36a" stroke="#3b2612" stroke-width="8"><path d="M3500 2560q40-90 80 0z"/><path d="M3610 2560q40-110 80 0z"/><path d="M3720 2560q40-90 80 0z"/><path d="M3830 2560q30-150 70-120 20 30-10 60z"/></g>'; },
+      icon: '<g id="chart-ship"><circle r="46" fill="#fff" stroke="#2b2117" stroke-width="8"/><path d="M32 0Q12-17-22-13L-22 13Q12 17 32 0Z" fill="#2b2117"/></g>',
+      over: '<rect width="' + WORLD.w + '" height="' + WORLD.h + '" fill="url(#vig)" pointer-events="none"/>'
+    },
+    text: {
+      unit: 'islands', go: 'Sail to', home: 'Sail home', found: 'Island found',
+      complete: 'Chart complete. Thanks for sailing with me.', all: 'All islands found',
+      hintTouch: 'Tap the sea to sail. Tap an island to land.',
+      dist: function (d) { return (d / 100).toFixed(1) + ' nm away'; },
+      crew: function (n) { return n + ' takes the helm.'; }
+    }
+  };
+
+  // What a world gets from the engine: the painting kit, the crew, and a read only view of the game state.
+  var kit = {
+    doc: doc, SQ: SQ, OL: OL, WORLD: WORLD, TOUR: TOUR, ship: ship,
+    rng: rng, hash: hash, clamp: clamp, lerp: lerp, trace: trace, angDiff: angDiff,
+    fs: fs, rect: rect, puffs: puffs, bush: bush, robot: robot, crate: crate, dot: dot, limb: limb, softBlob: softBlob,
+    drawCrew: drawCrew,
+    lwk: function () { return LWK; },
+    st: function () { return { mode: mode, near: lastNear, auto: auto, pixel: pixel, crew: crewId, visited: visited }; }
+  };
+  var WORLDS = { sea: SEA, gym: null };
+
+  // Words on the page that change with the world live in data-gym attributes; the sea text is kept in data-sea.
+  function applyTexts() {
+    var gym = G.id === 'gym';
+    [].forEach.call(doc.querySelectorAll('[data-gym]'), function (n) {
+      if (!n.hasAttribute('data-sea')) n.setAttribute('data-sea', n.textContent);
+      n.textContent = n.getAttribute(gym ? 'data-gym' : 'data-sea');
+    });
+    [].forEach.call(doc.querySelectorAll('[data-gym-label]'), function (n) {
+      if (!n.hasAttribute('data-sea-label')) n.setAttribute('data-sea-label', n.getAttribute('aria-label') || '');
+      n.setAttribute('aria-label', n.getAttribute(gym ? 'data-gym-label' : 'data-sea-label'));
+    });
+    [].forEach.call(doc.querySelectorAll('use[data-logo]'), function (u) { u.setAttribute('href', gym ? '#kbot' : '#roger'); });
+    if (coarse) el.hint.textContent = G.text.hintTouch;
+    var tc = doc.querySelector('meta[name="theme-color"]'); if (tc) tc.setAttribute('content', G.theme);
+  }
+  function restoreTrip() {
+    var trip = null;
+    try { trip = JSON.parse(sessionStorage.getItem('uptime.trip.' + G.id) || 'null'); } catch (e) { }
+    if (!trip || !isFinite(trip.x) || !isFinite(trip.y)) return null;
+    ship.x = trip.x; ship.y = trip.y; ship.h = isFinite(trip.h) ? trip.h : ship.h; ship.route = trip.route || [];
+    return trip;
+  }
+  function setWorld(id, init) {
+    var nw = WORLDS[id] || SEA;
+    if (!init && nw === G) return;
+    if (G && !init) saveTrip();
+    G = nw; OUTFIT = G.outfit;
+    html.setAttribute('data-world', G.id);
+    buildPlaces();
+    applyTexts();
+    var s0 = G.start;
+    ship.x = s0.x; ship.y = s0.y; ship.h = s0.h; ship.v = ship.vx = ship.vy = ship.turn = ship.heel = ship.step = 0;
+    ship.wake = []; ship.route = [];
+    auto = null; particles = []; spray = []; lastNear = null; el.land.hidden = true;
+    if (chartSvg) { chartSvg.parentNode.removeChild(chartSvg); el.chartList.innerHTML = ''; chartSvg = null; chartMarks = {}; }
+    if (!init) {
+      restoreTrip();
+      cam.x = ship.x; cam.y = ship.y - G.camLift;
+      updateFound(); resize(true); drawPortraits(); drawBadge(); drawPreviews();
+      hudT = -1;
+    }
+  }
+
   /* ---------------------------------------------------------------- start */
   function start() {
+    WORLDS.gym = window.UptimeGym ? window.UptimeGym(kit) : null;
+    var qm = q.get('mode'), sm = stored('uptime.mode');
+    setWorld(WORLDS[qm] ? qm : WORLDS[sm] ? sm : 'sea', true);
     setStyle(q.get('style') || stored('uptime.style') || 'painted', true);
     setCrew(q.get('crew') || stored('uptime.crew') || 'vijay', true);
     resize(true);
     addEventListener('resize', function () { clearTimeout(start.rt); start.rt = setTimeout(resize, 120); });
     updateFound();
-    var trip = null;
-    try { trip = JSON.parse(sessionStorage.getItem('uptime.trip') || 'null'); } catch (e) { }
-    if (trip && isFinite(trip.x) && isFinite(trip.y)) {
-      ship.x = trip.x; ship.y = trip.y; ship.h = isFinite(trip.h) ? trip.h : ship.h; ship.route = trip.route || [];
-    }
+    var trip = restoreTrip();
     var at = q.get('at');
     if (at && byId[at]) { var p0 = dockPoint(byId[at], byId[at].x + 60, byId[at].y + 400); ship.x = p0.x; ship.y = p0.y; ship.h = headingTo(byId[at].x, byId[at].y); }
-    cam.x = ship.x; cam.y = ship.y - 40;
+    cam.x = ship.x; cam.y = ship.y - G.camLift;
     addEventListener('pagehide', saveTrip);
     addEventListener('beforeunload', saveTrip);
 
@@ -1951,7 +2171,9 @@
     var sailing = false;
     try { sailing = sessionStorage.getItem('uptime.sailing') === '1'; } catch (e) { }
     if (q.get('intro') === '1') sailing = false;
-    if (byId[hashId]) {
+    if (qm === 'choose') {
+      showGate();
+    } else if (byId[hashId]) {
       if (!trip && !at) { var p = dockPoint(byId[hashId], byId[hashId].x + 40, byId[hashId].y + 400); ship.x = p.x; ship.y = p.y; ship.h = headingTo(byId[hashId].x, byId[hashId].y); cam.x = ship.x; cam.y = ship.y; }
       mode = 'sail'; el.intro.hidden = true; openIsle(hashId);
       cam.x = ship.x + (W > 760 ? Math.min(470, W) / 2 / zoom : 0); cam.y = ship.y + (W > 760 ? 0 : H * 0.3 / zoom);
@@ -1959,7 +2181,8 @@
       mode = 'sail'; el.intro.hidden = true;
     } else {
       mode = 'intro'; el.intro.hidden = false;
-      setTimeout(function () { el.setSail.focus({ preventScroll: true }); }, 60);
+      if (!sm && !qm) showGate();   // first visit: pick a mode
+      else setTimeout(function () { el.setSail.focus({ preventScroll: true }); }, 60);
     }
     if (q.get('chart') === '1') openChart();
     if (q.get('debug') === '1') window.__uptime = { ship: ship, sailTo: sailTo, auto: function () { return auto; }, mode: function () { return mode; } };
@@ -1967,7 +2190,7 @@
   }
 
   var fontsReady = doc.fonts && doc.fonts.load ? Promise.all([
-    doc.fonts.load('400 20px "Pirata One"'), doc.fonts.load('700 10px Archivo')
+    doc.fonts.load('400 20px "Pirata One"'), doc.fonts.load('700 10px Archivo'), doc.fonts.load('400 20px "Bebas Neue"')
   ]) : Promise.resolve();
   var started = false;
   var go = function () { if (!started) { started = true; start(); } };

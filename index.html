@@ -18,15 +18,22 @@
 <link rel="icon" href="assets/roger.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,500..800&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Pirata+One&family=Pixelify+Sans:wght@400..700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,500..800&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Bebas+Neue&family=Pirata+One&family=Pixelify+Sans:wght@400..700&display=swap">
 <link rel="stylesheet" href="assets/voyage.css">
 <script>
-  // The sea needs JavaScript. Without it, or with ?view=log, the page reads as a plain log.
+  // Pick the mode before anything draws: the sea or the gym (both need JavaScript), or the plain page.
+  // Without JavaScript the page is the plain log. ?mode=sea|gym|page|choose and ?view=log set it; the choice is kept.
   // The art style is set here too, so a pixel visitor never sees a flash of the painted controls.
   (function () {
-    var q = new URLSearchParams(location.search), d = document.documentElement, s = q.get('style');
-    if (q.get('view') !== 'log') d.classList.add('sea');
-    try { s = s || localStorage.getItem('uptime.style'); } catch (e) { }
+    var q = new URLSearchParams(location.search), d = document.documentElement, s = q.get('style'), m = q.get('mode');
+    try {
+      if (m === 'sea' || m === 'gym' || m === 'page') localStorage.setItem('uptime.mode', m);
+      else if (!m) m = localStorage.getItem('uptime.mode');
+      s = s || localStorage.getItem('uptime.style');
+    } catch (e) { }
+    if (q.get('view') === 'log') m = 'page';   // a one off plain view, not remembered
+    if (m === 'page') d.classList.add('minimal'); else d.classList.add('sea');
+    d.setAttribute('data-world', m === 'gym' ? 'gym' : 'sea');
     if (s === 'pixel') d.classList.add('pixel');
   })();
 </script>
@@ -48,6 +55,14 @@
     <path d="M50 46l-4 6h8z" fill="#1b1410"/>
     <path d="M43 62v9M50 62v9M57 62v9" stroke="#1b1410" stroke-width="2.6" stroke-linecap="round"/>
   </symbol>
+  <symbol id="kbot" viewBox="0 0 100 100">
+    <path d="M31 46C25 12 75 12 69 46" fill="none" stroke="#1b1410" stroke-width="13"/>
+    <path d="M31 46C25 12 75 12 69 46" fill="none" stroke="#9aa3ad" stroke-width="6"/>
+    <circle cx="50" cy="63" r="29" fill="#f26b1d" stroke="#1b1410" stroke-width="3.5"/>
+    <rect x="30" y="51" width="40" height="22" rx="9" fill="#2d3b45" stroke="#1b1410" stroke-width="3"/>
+    <circle cx="41" cy="62" r="4.6" fill="#4fe0ff"/><circle cx="59" cy="62" r="4.6" fill="#4fe0ff"/>
+    <path d="M29 55Q31 42 42 38" stroke="#fff" stroke-width="3.5" fill="none" opacity=".55" stroke-linecap="round"/>
+  </symbol>
 </svg>
 
 <!-- The sea: a canvas world plus a few HTML controls on top. Hidden in log view. -->
@@ -56,48 +71,48 @@
 
   <div class="hud hud-top">
     <div class="plate">
-      <svg class="plate-flag" aria-hidden="true"><use href="#roger"/></svg>
+      <svg class="plate-flag" aria-hidden="true"><use href="#roger" data-logo/></svg>
       <div>
         <p class="plate-name">Vijay Barman</p>
         <p class="plate-sub">Backend engineer · robot fleets</p>
       </div>
-      <div class="found" aria-live="polite"><span id="found-n">0</span>/<span id="found-of">12</span> islands<i><b id="found-bar"></b></i></div>
+      <div class="found" aria-live="polite"><span id="found-n">0</span>/<span id="found-of">12</span> <span data-gym="stations">islands</span><i><b id="found-bar"></b></i></div>
     </div>
     <nav class="hud-btns" aria-label="Quick links">
-      <button class="chip" type="button" id="open-chart" aria-keyshortcuts="M"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z"/><path d="M9 4v14M15 6v14"/></svg><span>Chart</span><kbd>M</kbd></button>
+      <button class="chip" type="button" id="open-chart" aria-keyshortcuts="M"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z"/><path d="M9 4v14M15 6v14"/></svg><span data-gym="Map">Chart</span><kbd>M</kbd></button>
       <button class="chip" type="button" id="open-crew" aria-label="Change captain and art style"><canvas class="badge" id="crew-badge" width="52" height="52" aria-hidden="true"></canvas><span>Crew</span></button>
       <button class="chip" type="button" id="toggle-style" aria-keyshortcuts="P" aria-label="Switch to pixel art (P)"><svg class="ic-pixel" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"/></svg><svg class="ic-paint" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4l5 5-9 9H6v-5z"/><path d="M4 21h7"/></svg><span id="style-label">Pixel art</span><kbd>P</kbd></button>
-      <a class="chip" href="index.html?view=log"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h11l3 3v13H5z"/><path d="M8 10h8M8 14h8M8 18h5"/></svg><span>Read as a page</span></a>
+      <button class="chip" type="button" id="open-mode" aria-label="Change mode: sea, gym or plain page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l9 5-9 5-9-5z"/><path d="M3 12.5l9 5 9-5"/><path d="M3 17l9 5 9-5"/></svg><span>Mode</span></button>
       <a class="chip ink" href="Vijay_Barman_Resume.pdf"><span>Resume</span></a>
     </nav>
   </div>
 
   <div class="hud hud-bottom">
-    <button class="compass" type="button" id="compass" aria-label="Set course for the next island">
+    <button class="compass" type="button" id="compass" aria-label="Set course for the next island" data-gym-label="Walk to the next station">
       <span class="dial" aria-hidden="true"><i id="needle"></i></span>
-      <span class="next"><small>Next island</small><b id="next-name">Twin Cloud Isle</b><small id="next-dist"></small></span>
+      <span class="next"><small data-gym="Next station">Next island</small><b id="next-name">Twin Cloud Isle</b><small id="next-dist"></small></span>
     </button>
-    <button class="land" type="button" id="land" hidden aria-keyshortcuts="E"><span>Land on <b id="land-name"></b></span><kbd>E</kbd></button>
-    <p class="hint" id="hint"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or arrows to sail. Click the sea to set a course.</p>
+    <button class="land" type="button" id="land" hidden aria-keyshortcuts="E"><span><span data-gym="Train at">Land on</span> <b id="land-name"></b></span><kbd>E</kbd></button>
+    <p class="hint" id="hint"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd><span data-gym=" or arrows to walk. Click the floor to set a course."> or arrows to sail. Click the sea to set a course.</span></p>
   </div>
 
   <aside class="panel" id="panel" role="dialog" aria-modal="false" aria-labelledby="panel-title" hidden>
     <div class="panel-top">
       <p class="panel-isle" id="panel-isle"></p>
-      <button class="x" type="button" id="panel-close" aria-label="Back to sea (Esc)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+      <button class="x" type="button" id="panel-close" aria-label="Back to sea (Esc)" data-gym-label="Back to the floor (Esc)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
     </div>
     <div class="panel-body" id="panel-body"></div>
     <div class="panel-foot">
       <button class="btn primary" type="button" id="panel-next">Sail on</button>
-      <button class="btn" type="button" id="panel-back">Back to sea</button>
+      <button class="btn" type="button" id="panel-back" data-gym="Back to the floor">Back to sea</button>
     </div>
   </aside>
 
   <div class="chart" id="chart" role="dialog" aria-modal="true" aria-labelledby="chart-h" hidden>
     <div class="chart-card">
       <div class="chart-head">
-        <h2 id="chart-h">Sea chart</h2>
-        <p>Pick an island and the ship sails there.</p>
+        <h2 id="chart-h" data-gym="Gym map">Sea chart</h2>
+        <p data-gym="Pick a station and you walk there.">Pick an island and the ship sails there.</p>
         <button class="x" type="button" id="chart-close" aria-label="Close chart (Esc)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
       </div>
       <div class="chart-map" id="chart-map"></div>
@@ -106,29 +121,39 @@
   </div>
 
   <div class="intro" id="intro" role="dialog" aria-modal="true" aria-labelledby="intro-h" hidden>
+    <div class="gate" id="gate" hidden>
+      <p class="kicker">Vijay Barman · Backend engineer · Pune</p>
+      <h1 id="gate-h">How do you want to look around?</h1>
+      <p class="gate-sub">Same portfolio, three ways in. You can switch any time with the Mode button.</p>
+      <div class="modes">
+        <button class="mode" type="button" data-mode="sea"><canvas width="300" height="176" data-mode-pic="sea" aria-hidden="true"></canvas><b>Sea voyage</b><span>Sail a ship between islands. Each island is one piece of my work.</span></button>
+        <button class="mode" type="button" data-mode="gym"><canvas width="300" height="176" data-mode-pic="gym" aria-hidden="true"></canvas><b>Gym floor</b><span>Walk the gym. Each station is one piece of my work.</span></button>
+        <a class="mode" href="index.html?mode=page" data-mode="page"><canvas width="300" height="176" data-mode-pic="page" aria-hidden="true"></canvas><b>Just the page</b><span>No game. A clean page you can read in two minutes.</span></a>
+      </div>
+    </div>
     <div class="intro-card">
-      <figure class="poster" aria-label="Wanted poster">
-        <p class="poster-top">Wanted</p>
-        <div class="poster-pic"><svg aria-hidden="true"><use href="#roger"/></svg></div>
+      <figure class="poster" aria-label="Wanted poster" data-gym-label="Member card">
+        <p class="poster-top" data-gym="Member">Wanted</p>
+        <div class="poster-pic"><svg aria-hidden="true"><use href="#roger" data-logo/></svg></div>
         <p class="poster-name">Vijay Barman</p>
-        <p class="poster-epithet">Captain of <i>The Uptime</i></p>
-        <p class="poster-for"><small>Wanted for</small>backends that keep robot fleets online</p>
-        <p class="poster-foot"><span>Pune</span><span>At sea since 2022</span></p>
+        <p class="poster-epithet"><span data-gym="Trains at">Captain of</span> <i>The Uptime</i></p>
+        <p class="poster-for"><small data-gym="Training for">Wanted for</small>backends that keep robot fleets online</p>
+        <p class="poster-foot"><span>Pune</span><span data-gym="Open 24/7">At sea since 2022</span></p>
       </figure>
       <div class="intro-copy">
         <p class="kicker">Backend engineer · robot fleets · Pune</p>
-        <h1 id="intro-h">Ahoy. This portfolio is a sea.</h1>
-        <p>I'm Vijay. I build the software behind robot fleets, from the robot to the cloud to the operator's screen. Every island out there is one piece of my work.</p>
+        <h1 id="intro-h" data-gym="This portfolio is a gym.">Ahoy. This portfolio is a sea.</h1>
+        <p>I'm Vijay. I build the software behind robot fleets, from the robot to the cloud to the operator's screen. <span data-gym="Every station on this floor is one piece of my work.">Every island out there is one piece of my work.</span></p>
         <ul class="keys">
-          <li><span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or arrows</span>steer</li>
-          <li><span>Click or tap the sea</span>set a course</li>
-          <li><span><kbd>E</kbd></span>land on an island</li>
-          <li><span><kbd>M</kbd></span>open the chart</li>
+          <li><span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or arrows</span><span data-gym="walk">steer</span></li>
+          <li><span data-gym="Click or tap the floor">Click or tap the sea</span>set a course</li>
+          <li><span><kbd>E</kbd></span><span data-gym="train at a station">land on an island</span></li>
+          <li><span><kbd>M</kbd></span><span data-gym="open the map">open the chart</span></li>
         </ul>
-        <p class="touch-note">Tap the sea to sail. Tap an island to land on it.</p>
+        <p class="touch-note" data-gym="Tap the floor to walk. Tap a station to train there.">Tap the sea to sail. Tap an island to land on it.</p>
         <div class="pickers">
           <fieldset class="pick">
-            <legend>Who's at the helm?</legend>
+            <legend data-gym="Who's training?">Who's at the helm?</legend>
             <div class="opts">
               <label class="opt"><input type="radio" name="crew" value="vijay" checked><canvas width="116" height="124" data-crew="vijay" aria-hidden="true"></canvas><span>Vijay</span></label>
               <label class="opt"><input type="radio" name="crew" value="bolt"><canvas width="116" height="124" data-crew="bolt" aria-hidden="true"></canvas><span>Bolt</span></label>
@@ -145,8 +170,9 @@
           </fieldset>
         </div>
         <div class="intro-actions">
-          <button class="btn primary big" type="button" id="set-sail">Set sail</button>
-          <a class="btn" href="index.html?view=log">Read it as a page</a>
+          <button class="btn primary big" type="button" id="set-sail" data-gym="Start training">Set sail</button>
+          <button class="btn" type="button" id="change-mode">Change mode</button>
+          <a class="btn" href="index.html?mode=page">Read it as a page</a>
           <a class="btn" href="Vijay_Barman_Resume.pdf">Resume (PDF)</a>
         </div>
       </div>
@@ -164,7 +190,7 @@
       <a href="#work">Work</a>
       <a href="#ai">AI</a>
       <a href="#contact">Contact</a>
-      <a class="sea-link" href="index.html">Back to the sea</a>
+      <a class="sea-link" href="index.html?mode=choose"><span class="t-sea">Back to the sea</span><span class="t-min">Game version</span></a>
     </nav>
   </header>
 
@@ -173,7 +199,7 @@
       <p class="lore">Every voyage starts here.</p>
       <p class="eyebrow">Vijay Barman · Backend Engineer at Peppermint Robotics · Pune</p>
       <h2 id="home-h" class="big">Software for robot fleets, from the robot to the screen.</h2>
-      <p>I build backends that keep working in messy places: factories with no internet, two AWS regions, robots in the field.</p>
+      <p>I build backends that keep working in messy places: sites with no internet, more than one cloud region, robots out in the field.</p>
       <p class="muted">Python and AWS first. I design for operators, and I use AI coding agents to move fast, with guardrails I helped write.</p>
       <ol class="route" aria-label="The route I work across, from the robot to the operator's screen">
         <li><b>Robot</b><span>ROS 2 · C++</span></li>
@@ -191,75 +217,69 @@
 
     <div class="log-group" id="work">
       <h2 class="group-h">Selected work</h2>
-      <p class="group-sub">Six islands, one project each. Most of my work code is private, so each one links to a short write up.</p>
+      <p class="group-sub"><span class="t-sea">Six islands from my day job.</span><span class="t-min">Six things from my day job.</span> The code and designs belong to my employer, so each card says what I worked on and what I learned, nothing more.</p>
 
       <section class="isle work" id="two-regions" data-isle="two-regions" data-name="Twin Cloud Isle" data-kicker="Cloud · 2026" aria-labelledby="two-regions-h">
         <p class="lore">Two peaks, two regions, one crew.</p>
-        <h3 id="two-regions-h">Two regions, one fleet</h3>
-        <p class="hook">One login for the world, data that stays in its own region, and a robot's whole history moves when the robot does.</p>
-        <p class="result">I wrote nearly all of the transfer and rollout code.</p>
-        <ul class="chips"><li>AWS Lambda</li><li>DynamoDB</li><li>Terraform</li></ul>
-        <a class="go" href="work/two-regions.html">How it works</a>
+        <h3 id="two-regions-h">A backend in more than one region</h3>
+        <p class="hook">One sign in from anywhere, while each customer's data lives in its home region and can move when it has to.</p>
+        <p class="result">I wrote most of the code that moves data between regions safely.</p>
+        <p class="learned"><b>What I learned:</b> Plan the move before the first copy. Check everything, track every item, keep an audit trail.</p>
+        <ul class="chips"><li>AWS</li><li>Terraform</li><li>Serverless</li></ul>
       </section>
 
       <section class="isle work" id="offline" data-isle="offline" data-name="Fogbound Isle" data-kicker="Site · 2026" aria-labelledby="offline-h">
         <p class="lore">No signal reaches this island. The fleet runs anyway.</p>
-        <h3 id="offline-h">A fleet manager with no internet</h3>
-        <p class="hook">The factory said no internet. So the fleet manager moved onto the factory floor.</p>
-        <p class="result">VDA&nbsp;5050, MQTT over mutual TLS, one offline install.</p>
-        <ul class="chips"><li>Docker</li><li>MQTT</li><li>VDA 5050</li></ul>
-        <a class="go" href="work/offline-fleet-manager.html">How it works</a>
+        <h3 id="offline-h">Fleet software with no internet</h3>
+        <p class="hook">Everything a fleet manager does, running on site with no cloud at all.</p>
+        <p class="result">I packaged it as one offline install, with every robot proving who it is.</p>
+        <p class="learned"><b>What I learned:</b> Open standards save you from inventing a protocol, and certificates beat passwords for machines.</p>
+        <ul class="chips"><li>Docker</li><li>MQTT</li><li>VDA 5050</li><li>mTLS</li></ul>
       </section>
 
       <section class="isle work" id="gateway" data-isle="gateway" data-name="Lighthouse Rock" data-kicker="Robot · since 2024" aria-labelledby="gateway-h">
         <p class="lore">Every robot's light to the cloud.</p>
-        <h3 id="gateway-h">The robot's gateway to the cloud</h3>
-        <p class="hook">One service on every robot sends data up, takes settings down, and serves a small web editor to field engineers.</p>
+        <h3 id="gateway-h">Robot to cloud, over bad WiFi</h3>
+        <p class="hook">A service on the robot that sends data up and takes settings down while the network comes and goes.</p>
         <p class="result">I started it and wrote most of it.</p>
+        <p class="learned"><b>What I learned:</b> Buffer first, send later, and never trust the network or the power.</p>
         <ul class="chips"><li>ROS 2</li><li>C++</li><li>REST</li></ul>
-        <a class="go" href="work/robot-gateway.html">How it works</a>
       </section>
 
-      <section class="isle work" id="licenses" data-isle="licenses" data-name="Storm Keep" data-kicker="Security · 2026" aria-labelledby="licenses-h">
+      <section class="isle work" id="licenses" data-isle="licenses" data-name="Storm Keep" data-kicker="Reliability · 2026" aria-labelledby="licenses-h">
         <p class="lore">Storms hit. The keep holds.</p>
-        <h3 id="licenses-h">Licenses that survive a power cut</h3>
-        <p class="hook">A broken license file can stop a working robot. Now it is hard to break and quick to fix.</p>
+        <h3 id="licenses-h">Files that survive a power cut</h3>
+        <p class="hook">A robot should never stop because one file got damaged. Its critical files are now hard to break and quick to fix.</p>
         <p class="result">Built across the robot, the backend and both apps.</p>
-        <ul class="chips"><li>Signatures</li><li>Atomic writes</li><li>Audit</li></ul>
-        <a class="go" href="work/licenses.html">How it works</a>
+        <p class="learned"><b>What I learned:</b> Write a copy, then swap it in. And make every fix need a permission and leave a record.</p>
+        <ul class="chips"><li>Atomic writes</li><li>Audit logs</li><li>Permissions</li></ul>
       </section>
 
       <section class="isle work" id="discovery" data-isle="discovery" data-name="Echo Reef" data-kicker="Field · since 2024" aria-labelledby="discovery-h">
         <p class="lore">Call out over the reef and every robot answers.</p>
-        <h3 id="discovery-h">No one types an IP on a factory floor</h3>
-        <p class="hook">The field app finds every robot on the network by itself, then installs, updates and fixes it.</p>
-        <p class="result">I wrote the robot side and the first app side.</p>
-        <ul class="chips"><li>UDP</li><li>ROS 2</li><li>Flutter</li></ul>
-        <a class="go" href="work/robot-discovery.html">How it works</a>
+        <h3 id="discovery-h">Setup with no IP addresses</h3>
+        <p class="hook">The field app finds the robots on a local network by itself, so setup, updates and fixes start with one tap.</p>
+        <p class="result">I wrote the robot side and the first version of the app side.</p>
+        <p class="learned"><b>What I learned:</b> The best field tool is the one that needs no instructions.</p>
+        <ul class="chips"><li>ROS 2</li><li>Flutter</li><li>Networking</li></ul>
       </section>
 
       <section class="isle work" id="backend" data-isle="backend" data-name="Lantern Bay" data-kicker="Product · since 2022" aria-labelledby="backend-h">
         <p class="lore">One harbour lights every window.</p>
         <h3 id="backend-h">One backend, every screen</h3>
-        <p class="hook">The API behind the web dashboard and the mobile app, serving many customers at once, each seeing only what they should.</p>
+        <p class="hook">The API behind a web dashboard and a mobile app, where many customers share one system and each person sees only what they should.</p>
         <p class="result">Most of the backend since 2022, and a big part of the app in 2026.</p>
-        <ul class="chips"><li>FastAPI</li><li>OPA</li><li>Flutter</li></ul>
-        <a class="go" href="work/fleet-backend.html">How it works</a>
+        <p class="learned"><b>What I learned:</b> Keep access rules in one place, so a new screen never means new security code.</p>
+        <ul class="chips"><li>FastAPI</li><li>PostgreSQL</li><li>Flutter</li></ul>
       </section>
     </div>
 
-    <section class="isle" id="shipyard" data-isle="shipyard" data-name="Shipwright's Cove" data-kicker="Building now" aria-labelledby="shipyard-h">
+    <section class="isle" id="shipyard" data-isle="shipyard" data-name="Shipwright's Cove" data-kicker="Side projects" aria-labelledby="shipyard-h">
       <p class="lore">A new ship on the slipway.</p>
-      <p class="status">Building · Jan 2027</p>
-      <h2 id="shipyard-h">Fleet Copilot</h2>
-      <p>A robot fleet simulator with an AI agent that answers operations questions through an MCP server. Any write the agent makes is gated by OPA rules, and an eval set checks its answers. Open source, on GitHub when ready.</p>
-      <ul class="chips"><li>Python</li><li>MQTT</li><li>TimescaleDB</li><li>MCP</li><li>OPA</li><li>React</li></ul>
-      <ol class="miles" aria-label="Milestones">
-        <li><code>M1</code><span>Simulated robots publish their state over MQTT</span></li>
-        <li><code>M2</code><span>FastAPI service, TimescaleDB, a live fleet page</span></li>
-        <li><code>M3</code><span>MCP server, the agent, 50 eval questions, OPA gated writes</span></li>
-        <li><code>M4</code><span>Architecture write up and a 2 minute demo</span></li>
-      </ol>
+      <p class="status">Building now</p>
+      <h2 id="shipyard-h">My own projects</h2>
+      <p>Things I build on my own time, from scratch, with my own code. All open source. They land here one by one as they ship.</p>
+      <a class="go" href="https://github.com/Barmanjii">See them on GitHub</a>
     </section>
 
     <section class="isle" id="ai" data-isle="ai" data-name="Navigator's Isle" data-kicker="How I work with AI" aria-labelledby="ai-h">
@@ -314,9 +334,10 @@
     </section>
   </main>
 
-  <footer class="log-foot">Vijay Barman · Pune, India · <a href="index.html">Sail the sea version</a></footer>
+  <footer class="log-foot">Vijay Barman · Pune, India · <a href="index.html?mode=choose"><span class="t-sea">Sail the sea version</span><span class="t-min">Try the game version</span></a></footer>
 </div>
 
+<script src="assets/gym.js"></script>
 <script src="assets/voyage.js"></script>
 </body>
 </html>
