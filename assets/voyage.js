@@ -20,7 +20,7 @@
   var WORLD = { w: 4000, h: 2800 };
   var SQ = 0.74;            // islands are squashed vertically for a three quarter view
   var OL = '#2b2117';       // outline ink
-  var LWK = 1;              // outline weight; thicker in pixel mode so lines survive the small buffer
+  var LWK = 1;              // outline weight; thicker in pixel mode so lines survive the small buffer, and in anime for ink
   var TOUR = ['home', 'two-regions', 'offline', 'gateway', 'licenses', 'discovery', 'backend', 'shipyard', 'skills', 'life', 'ai', 'contact'];
   var SEA_PLACES = {
     'home':        { x: 1350, y: 1350, r: 175, h: 16, seed: 3,  tall: 140 },
@@ -91,7 +91,7 @@
     ISLES = TOUR.map(function (id) {
       var sec = doc.getElementById(id), p = G.places[id], o = {};
       for (var k in p) o[k] = p[k];
-      o.id = id; o.sec = sec; o.kicker = sec.getAttribute('data-kicker');
+      o.id = id; o.sec = sec; o.kicker = sec.getAttribute('data-' + G.id + '-kicker') || sec.getAttribute('data-kicker');
       o.name = (G.names && G.names[id]) || sec.getAttribute('data-name');
       o.shape = G.shape ? G.shape(p) : makeShape(p.seed, p.r);
       o.g = p.grass || (p.rock ? 0.86 : 0.9);
@@ -1211,9 +1211,10 @@
   }
   // Paint something small (a portrait, a preview), pixelated when asked.
   var smallBuf = null, smallG = null;
-  function paintSmall(cv, draw, S) {
+  function paintSmall(cv, draw, S, ink) {
     var c = cv.getContext('2d'), w = cv.width, h = cv.height, old = LWK;
     c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, w, h);
+    if (ink) { LWK = 1.6; draw(c); LWK = old; c.setTransform(1, 0, 0, 1, 0, 0); inkSmall(c, w, h); return; }
     if (!S) { LWK = 1; draw(c); LWK = old; return; }
     if (!smallBuf) { smallBuf = doc.createElement('canvas'); smallG = smallBuf.getContext('2d', { willReadFrequently: true }); }
     var bw = Math.ceil(w / S), bh = Math.ceil(h / S);
@@ -1221,6 +1222,144 @@
     smallG.setTransform(1 / S, 0, 0, 1 / S, 0, 0); LWK = 1.5; draw(smallG); LWK = old;
     quantize(smallG, bw, bh, true);
     c.imageSmoothingEnabled = false; c.drawImage(smallBuf, 0, 0, bw * S, bh * S);
+  }
+
+  /* ------------------------------------------------------------ anime mode */
+  // Anime draws the painted world as usual, then one WebGL pass turns the frame into ink and screentone:
+  // light is cut into a few hard bands (cel shading), colours get a little punchier, hard edges get
+  // inked, and darker tones become halftone dots, like a printed manga page.
+  var inkCv = null, gl = null, inkTex = null, inkU = {}, inkFailed = false;
+  var INK_VS = 'attribute vec2 p;varying vec2 uv;void main(){uv=vec2(p.x*.5+.5,.5-p.y*.5);gl_Position=vec4(p,0.,1.);}';
+  var INK_FS = [
+    'precision mediump float;',
+    'uniform sampler2D img;uniform vec2 res;uniform float pitch;varying vec2 uv;',
+    'const vec3 Y=vec3(.299,.587,.114);',
+    'void main(){',
+    '  vec3 c=texture2D(img,uv).rgb;',
+    '  float v=max(c.r,max(c.g,c.b));',
+    // cel shading: snap brightness to six bands, keep the hue, push the colour a little
+    '  float vq=floor(v*6.+.5)/6.;',
+    '  vec3 col=c*(vq/max(v,.001));',
+    '  col=clamp(vec3(vq)-(vec3(vq)-col)*1.18,0.,1.);',
+    // screentone: darker tones get dots on a 45 degree grid, bigger where it is darker
+    '  vec2 q=mat2(.7071,-.7071,.7071,.7071)*(gl_FragCoord.xy/pitch);',
+    '  float d=length(fract(q)-.5);',
+    '  float tone=clamp((.64-v)/.42,0.,1.);',
+    '  float rad=.48*sqrt(tone);',
+    '  float dotm=(1.-smoothstep(rad-.07,rad+.07,d))*step(.001,tone);',
+    '  col=mix(col,col*.42,dotm);',
+    // ink: hard edges in the original frame, and anything already near black
+    '  vec2 px=1./res;',
+    '  float gx=dot(texture2D(img,uv+vec2(px.x,0.)).rgb-texture2D(img,uv-vec2(px.x,0.)).rgb,Y);',
+    '  float gy=dot(texture2D(img,uv+vec2(0.,px.y)).rgb-texture2D(img,uv-vec2(0.,px.y)).rgb,Y);',
+    '  float e=smoothstep(.26,.46,length(vec2(gx,gy)));',
+    '  vec3 INK=vec3(.08,.06,.09);',
+    '  col=mix(col,INK,max(e*.8,step(v,.14)));',
+    // paper white
+    '  col=mix(col,vec3(1.,.99,.97),step(.95,v)*step(max(c.r,max(c.g,c.b))-min(c.r,min(c.g,c.b)),.08));',
+    '  gl_FragColor=vec4(col,1.);',
+    '}'].join('\n');
+  function setupInk() {
+    if (gl) return true;
+    if (inkFailed) return false;
+    try {
+      inkCv = doc.createElement('canvas'); inkCv.id = 'ink'; inkCv.setAttribute('aria-hidden', 'true');
+      canvas.parentNode.insertBefore(inkCv, canvas.nextSibling);
+      gl = inkCv.getContext('webgl', { alpha: false, antialias: false, depth: false, stencil: false, premultipliedAlpha: false });
+      if (!gl) throw new Error('no webgl');
+      var sh = function (type, src) {
+        var o = gl.createShader(type); gl.shaderSource(o, src); gl.compileShader(o);
+        if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(o));
+        return o;
+      };
+      var pr = gl.createProgram();
+      gl.attachShader(pr, sh(gl.VERTEX_SHADER, INK_VS)); gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, INK_FS));
+      gl.linkProgram(pr);
+      if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(pr));
+      gl.useProgram(pr);
+      var buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+      var loc = gl.getAttribLocation(pr, 'p'); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+      inkTex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, inkTex);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      inkU.res = gl.getUniformLocation(pr, 'res'); inkU.pitch = gl.getUniformLocation(pr, 'pitch');
+      inkCv.addEventListener('webglcontextlost', function (e) { e.preventDefault(); gl = null; inkFailed = true; html.classList.add('no-ink'); });
+      return true;
+    } catch (err) {
+      inkFailed = true; gl = null;
+      if (inkCv && inkCv.parentNode) inkCv.parentNode.removeChild(inkCv);
+      inkCv = null; html.classList.add('no-ink');
+      return false;
+    }
+  }
+  function inkPass() {
+    if (inkCv.width !== canvas.width || inkCv.height !== canvas.height) {
+      inkCv.width = canvas.width; inkCv.height = canvas.height; gl.viewport(0, 0, canvas.width, canvas.height);
+    }
+    gl.bindTexture(gl.TEXTURE_2D, inkTex);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, canvas);
+    gl.uniform2f(inkU.res, canvas.width, canvas.height);
+    gl.uniform1f(inkU.pitch, 5 * DPR);
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+  }
+  // The same look on the CPU, for small canvases (portraits, previews, the crew badge).
+  function inkSmall(g, w, h) {
+    var img = g.getImageData(0, 0, w, h), d = img.data, P = 4.2, x, y;
+    for (y = 0; y < h; y++) for (x = 0; x < w; x++) {
+      var i = (y * w + x) * 4; if (d[i + 3] < 24) continue;
+      var r = d[i] / 255, gg = d[i + 1] / 255, b = d[i + 2] / 255, v = Math.max(r, gg, b);
+      if (v <= 0.14) { d[i] = 20; d[i + 1] = 15; d[i + 2] = 23; continue; }
+      var vq = Math.floor(v * 6 + 0.5) / 6, k = vq / v;
+      r = clamp(vq - (vq - r * k) * 1.18, 0, 1); gg = clamp(vq - (vq - gg * k) * 1.18, 0, 1); b = clamp(vq - (vq - b * k) * 1.18, 0, 1);
+      var tone = clamp((0.64 - v) / 0.42, 0, 1);
+      if (tone > 0) {
+        var u = (x + y) * 0.7071 / P, t = (x - y) * 0.7071 / P, fu = u - Math.floor(u) - 0.5, ft = t - Math.floor(t) - 0.5;
+        if (Math.sqrt(fu * fu + ft * ft) < 0.48 * Math.sqrt(tone)) { r *= 0.42; gg *= 0.42; b *= 0.42; }
+      }
+      d[i] = r * 255; d[i + 1] = gg * 255; d[i + 2] = b * 255;
+    }
+    g.putImageData(img, 0, 0);
+  }
+  // Manga speed lines from the edges of the screen when moving fast.
+  function drawSpeedLines(t) {
+    var top = G.maxv, k = clamp((Math.abs(ship.v) - top * 0.8) / (top * 0.7), 0, 1);   // a hint at full speed, strong on a long autopilot run
+    if (k < 0.04 || reduceMotion) return;
+    var cx = W / 2, cy = H / 2, R = Math.hypot(W, H) / 2 + 30, m = Math.min(W, H), R2 = rng(Math.floor(t * 14) * 7 + 3), i;
+    ctx.save(); ctx.fillStyle = '#141016';
+    for (i = 0; i < 120; i++) {
+      if (R2() > k * 0.85 + 0.15) continue;
+      var a = (i + R2() * 0.9) / 120 * TAU, len = (0.12 + R2() * 0.24) * m * (0.7 + 0.5 * k), w = 0.6 + R2() * 1.8;
+      var ca = Math.cos(a), sa = Math.sin(a), x0 = cx + ca * R, y0 = cy + sa * R, x1 = cx + ca * (R - len), y1 = cy + sa * (R - len);
+      ctx.beginPath(); ctx.moveTo(x0 - sa * w, y0 + ca * w); ctx.lineTo(x0 + sa * w, y0 - ca * w); ctx.lineTo(x1, y1); ctx.closePath(); ctx.fill();
+    }
+    ctx.restore();
+  }
+  // A manga panel flash with a sound effect word, when you find a place for the first time.
+  var impact = null;
+  function drawImpact(t) {
+    if (!impact) return;
+    var a = (t - impact.t0) / 1.05;
+    if (a >= 1 || a < 0) { impact = null; return; }
+    var pop = a < 0.14 ? a / 0.14 : 1, fade = a > 0.72 ? 1 - (a - 0.72) / 0.28 : 1, narrow = W <= 760;
+    var cx = narrow ? W / 2 : (W - Math.min(470, W)) / 2, cy = narrow ? H * 0.12 : H * 0.42;
+    var m = Math.min(narrow ? W : W - 470, H), R = Math.hypot(W, H), r = rng(impact.seed + Math.floor(a * 8)), i;
+    ctx.save(); ctx.globalAlpha = fade;
+    ctx.fillStyle = '#141016';
+    for (i = 0; i < 80; i++) {
+      var ang = r() * TAU, inner = (0.22 + r() * 0.16) * m * (1.15 - 0.15 * pop), w = 1.5 + r() * 6;
+      var ca = Math.cos(ang), sa = Math.sin(ang), x0 = cx + ca * R, y0 = cy + sa * R, x1 = cx + ca * inner, y1 = cy + sa * inner;
+      ctx.beginPath(); ctx.moveTo(x0 - sa * w, y0 + ca * w); ctx.lineTo(x0 + sa * w, y0 - ca * w); ctx.lineTo(x1, y1); ctx.closePath(); ctx.fill();
+    }
+    var size = Math.min((narrow ? W : W - 470) * 0.14, 118) * (0.55 + 0.45 * pop + 0.12 * Math.sin(pop * Math.PI));
+    var shake = a < 0.3 ? (r() - 0.5) * 9 * (1 - a / 0.3) : 0;
+    ctx.translate(cx + shake, cy + shake * 0.6); ctx.rotate(-0.09);
+    ctx.font = '400 ' + size.toFixed(1) + 'px "Dela Gothic One", "Arial Black", sans-serif';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
+    ctx.lineWidth = size * 0.2; ctx.strokeStyle = '#141016'; ctx.strokeText(impact.word, 0, 0);
+    ctx.fillStyle = G.theme === '#f26b1d' ? '#f26b1d' : '#e8574a'; ctx.fillText(impact.word, size * 0.06, size * 0.06);
+    ctx.fillStyle = '#fff'; ctx.fillText(impact.word, 0, 0);
+    ctx.restore();
   }
 
   /* ---------------------------------------------------------------- state */
@@ -1235,7 +1374,8 @@
   var T = 0, last = 0;
   var particles = [], spray = [];
   var hintShown = true;
-  var pixel = false, crewId = 'vijay';
+  var pixel = false, anime = false, style = 'painted', crewId = 'vijay';
+  var STYLES = ['painted', 'pixel', 'anime'], STYLE_NAME = { painted: 'Painted', pixel: 'Pixel art', anime: 'Anime' };
   var visited = {};
   try { (JSON.parse(localStorage.getItem('uptime.visited') || '[]') || []).forEach(function (id) { if (TOUR.indexOf(id) >= 0) visited[id] = 1; }); } catch (e) { }
   function saveVisited() { try { localStorage.setItem('uptime.visited', JSON.stringify(Object.keys(visited))); } catch (e) { } }
@@ -1298,6 +1438,7 @@
   function resize(force) {
     W = innerWidth; H = innerHeight;
     var base = Math.min(devicePixelRatio || 1, W < 700 ? 1.75 : 2);
+    if (anime) base = Math.min(base, 1.5);   // the ink pass reads the whole frame every tick
     DPR = base > 1 ? Math.max(1, base * quality) : base;
     canvas.width = Math.round(W * DPR); canvas.height = Math.round(H * DPR);
     zoom = clamp(Math.min(W / 1300, H / 820), 0.52, 1.05) * (G && G.zoom || 1);   // the gym is seen from closer than the sea
@@ -1310,18 +1451,27 @@
   }
 
   /* ------------------------------------------------------------ crew & style */
+  // Three looks for the same world: painted, pixel art and anime. P steps through them.
+  function nextStyle() { return STYLES[(STYLES.indexOf(style) + 1) % STYLES.length]; }
   function setStyle(st, init) {
-    var px = st === 'pixel';
-    if (!init && px === pixel) return;
-    pixel = px; LWK = px ? 1.7 : 1;
-    html.classList.toggle('pixel', px);
-    el.styleLabel.textContent = px ? 'Painted' : 'Pixel art';
-    el.styleBtn.setAttribute('aria-label', px ? 'Switch to the painted style (P)' : 'Switch to pixel art (P)');
-    var r = doc.querySelector('input[name="style"][value="' + (px ? 'pixel' : 'painted') + '"]'); if (r) r.checked = true;
-    try { localStorage.setItem('uptime.style', px ? 'pixel' : 'painted'); } catch (e) { }
-    if (px && doc.fonts && doc.fonts.load) doc.fonts.load('600 18px "Pixelify Sans"').then(function () { labelW = {}; }, function () { });
+    if (STYLES.indexOf(st) < 0) st = 'painted';
+    if (!init && st === style) return;
+    style = st; pixel = st === 'pixel'; anime = st === 'anime';
+    LWK = pixel ? 1.7 : anime ? 1.9 : 1;
+    html.classList.toggle('pixel', pixel); html.classList.toggle('anime', anime);
+    if (anime) setupInk();
+    impact = null;
+    var nx = nextStyle();
+    el.styleLabel.textContent = STYLE_NAME[nx];
+    el.styleBtn.setAttribute('aria-label', 'Switch to ' + STYLE_NAME[nx].toLowerCase() + ' (P)');
+    var r = doc.querySelector('input[name="style"][value="' + st + '"]'); if (r) r.checked = true;
+    try { localStorage.setItem('uptime.style', st); } catch (e) { }
+    if (doc.fonts && doc.fonts.load) {
+      if (pixel) doc.fonts.load('600 18px "Pixelify Sans"').then(function () { labelW = {}; }, function () { });
+      if (anime) doc.fonts.load('400 18px "Dela Gothic One"').then(function () { labelW = {}; }, function () { });
+    }
     drawBadge();
-    if (!init) { resize(true); toast(px ? 'Pixel art. Press P to switch back.' : 'Painted. Press P for pixel art.'); }
+    if (!init) { resize(true); drawPortraits(); toast(STYLE_NAME[st] + '. Press P for ' + STYLE_NAME[nx].toLowerCase() + '.'); }
   }
   function setCrew(id, init) {
     if (!CREW[id]) id = 'vijay';
@@ -1336,20 +1486,21 @@
     portraits.forEach(function (cv) {
       var me = cv.getAttribute('data-crew');
       if (only && me !== only) return;
-      paintSmall(cv, function (c) { drawCrew(c, me, cv.width / 2 - 2, cv.height - 6, cv.height / 45, t || 0, me === crewId ? 'wave' : 'idle', 1); }, 0);
+      paintSmall(cv, function (c) { drawCrew(c, me, cv.width / 2 - 2, cv.height - 6, cv.height / 45, t || 0, me === crewId ? 'wave' : 'idle', 1); }, 0, anime);
     });
   }
   function drawPortraits() { drawPortrait(null, T); }
   function drawBadge() {
     var cv = el.crewBadge; if (!cv) return;
     var s = cv.height / 25;
-    paintSmall(cv, function (c) { drawCrew(c, crewId, cv.width / 2 - s, cv.height + 15 * s, s, 0, 'idle', 1); }, pixel ? 3 : 0);
+    paintSmall(cv, function (c) { drawCrew(c, crewId, cv.width / 2 - s, cv.height + 15 * s, s, 0, 'idle', 1); }, pixel ? 3 : 0, anime);
   }
   var demo = { h: 0.42, v: 230, heel: -0.05, brace: 0.38, wheel: 0 };
   function drawPreviews() {
     if (!G) return;
     [].forEach.call(doc.querySelectorAll('canvas[data-style]'), function (cv) {
-      paintSmall(cv, function (c) { G.preview(c, cv.width, cv.height, T); }, cv.getAttribute('data-style') === 'pixel' ? 3 : 0);
+      var ps = cv.getAttribute('data-style');
+      paintSmall(cv, function (c) { G.preview(c, cv.width, cv.height, T); }, ps === 'pixel' ? 3 : 0, ps === 'anime');
     });
   }
   function seaPreview(c, w, h) {
@@ -1419,7 +1570,7 @@
   addEventListener('keydown', function (e) {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     var k = KEYMAP[e.code], inField = e.target && e.target.tagName === 'INPUT';
-    if (e.code === 'KeyP' && !e.repeat) { setStyle(pixel ? 'painted' : 'pixel'); e.preventDefault(); return; }
+    if (e.code === 'KeyP' && !e.repeat) { setStyle(nextStyle()); e.preventDefault(); return; }
     if (mode === 'intro') {
       if (!el.gate.hidden) { if (e.code === 'Escape') { pickMode(G.id); e.preventDefault(); } return; }
       if (e.code === 'Escape') { startSailing(); e.preventDefault(); return; }
@@ -1510,6 +1661,7 @@
     try { history.replaceState(null, '', '#' + id); } catch (e) { }
     if (first) {
       burst(is);
+      if (anime && !reduceMotion) impact = { t0: T, seed: (is.seed || 7) * 13 + 1, word: G.text.sfx || 'FOUND!' };
       var n = Object.keys(visited).length;
       if (n === ISLES.length) toast(G.text.complete);
       else toast(G.text.found + ': ' + is.name + ' (' + n + ' of ' + ISLES.length + ')');
@@ -1558,7 +1710,7 @@
   el.modeBtn.addEventListener('click', showGate);
   el.changeMode.addEventListener('click', showGate);
   [].forEach.call(doc.querySelectorAll('#gate button[data-mode]'), function (b) { b.addEventListener('click', function () { pickMode(b.getAttribute('data-mode')); }); });
-  el.styleBtn.addEventListener('click', function () { setStyle(pixel ? 'painted' : 'pixel'); });
+  el.styleBtn.addEventListener('click', function () { setStyle(nextStyle()); });
   [].forEach.call(doc.querySelectorAll('input[name="crew"]'), function (r) { r.addEventListener('change', function () { if (r.checked) setCrew(r.value); }); });
   [].forEach.call(doc.querySelectorAll('input[name="style"]'), function (r) { r.addEventListener('change', function () { if (r.checked) setStyle(r.value); }); });
 
@@ -1862,7 +2014,7 @@
   }
   function drawLabels(t) {
     var nx = nextIsle(), docked = mode === 'sail' ? lastNear : (mode === 'panel' ? byId[openId] : null);
-    var size = W < 700 ? 17 : 21, font = pixel ? '600 ' + (size - 3) + 'px "Pixelify Sans", "Courier New", monospace' : G.labelFont(size);
+    var size = W < 700 ? 17 : 21, font = pixel ? '600 ' + (size - 3) + 'px "Pixelify Sans", "Courier New", monospace' : anime ? '400 ' + (size - 5) + 'px "Dela Gothic One", "Arial Black", sans-serif' : G.labelFont(size);
     ctx.font = font; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ISLES.forEach(function (is) {
       var sx = (is.x - cam.x) * zoom + W / 2, sy = (is.y + edge(is, Math.PI / 2) * SQ + 30 - cam.y) * zoom + H / 2;
@@ -1877,6 +2029,10 @@
         ctx.fillStyle = 'rgba(43,33,23,.55)'; ctx.fillRect(x + 1, y + 6, w + 4, h); ctx.fillRect(x + 4, y + 3, w - 2, h + 6);
         ctx.fillStyle = OL; ctx.fillRect(x - 3, y, w + 6, h); ctx.fillRect(x, y - 3, w, h + 6);
         ctx.fillStyle = fill; ctx.fillRect(x, y, w, h);
+      } else if (anime) {
+        ctx.fillStyle = '#141016'; rect(ctx, x + 4, y + 4, w, h, 4); ctx.fill();
+        ctx.fillStyle = isNext ? '#ffe39a' : '#fff'; rect(ctx, x, y, w, h, 4); ctx.fill();
+        ctx.lineWidth = 2.6; ctx.strokeStyle = '#141016'; ctx.stroke();
       } else {
         ctx.fillStyle = 'rgba(43,33,23,.9)'; rect(ctx, x, y + 3, w, h, 8); ctx.fill();
         ctx.fillStyle = fill; rect(ctx, x, y, w, h, 8); ctx.fill();
@@ -1962,6 +2118,11 @@
     ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
     drawLabels(t);
     if (G.overlay) G.overlay(t);
+    if (anime) {
+      drawSpeedLines(t); drawImpact(t);
+      if (gl) inkPass();
+      return;
+    }
     if (!vgGrad) {
       vgGrad = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.45, W / 2, H / 2, Math.max(W, H) * 0.75);
       vgGrad.addColorStop(0, 'rgba(' + G.vignette + ',0)'); vgGrad.addColorStop(1, 'rgba(' + G.vignette + ',.28)');
@@ -2088,7 +2249,7 @@
       over: '<rect width="' + WORLD.w + '" height="' + WORLD.h + '" fill="url(#vig)" pointer-events="none"/>'
     },
     text: {
-      unit: 'islands', go: 'Sail to', home: 'Sail home', found: 'Island found',
+      unit: 'islands', go: 'Sail to', home: 'Sail home', found: 'Island found', sfx: 'LAND HO!',
       complete: 'Chart complete. Thanks for sailing with me.', all: 'All islands found',
       hintTouch: 'Tap the sea to sail. Tap an island to land.',
       dist: function (d) { return (d / 100).toFixed(1) + ' nm away'; },
@@ -2103,7 +2264,7 @@
     fs: fs, rect: rect, puffs: puffs, bush: bush, robot: robot, crate: crate, dot: dot, limb: limb, softBlob: softBlob,
     drawCrew: drawCrew,
     lwk: function () { return LWK; },
-    st: function () { return { mode: mode, near: lastNear, auto: auto, pixel: pixel, crew: crewId, visited: visited }; }
+    st: function () { return { mode: mode, near: lastNear, auto: auto, pixel: pixel, anime: anime, style: style, crew: crewId, visited: visited }; }
   };
   var WORLDS = { sea: SEA, gym: null };
 
@@ -2190,7 +2351,7 @@
   }
 
   var fontsReady = doc.fonts && doc.fonts.load ? Promise.all([
-    doc.fonts.load('400 20px "Pirata One"'), doc.fonts.load('700 10px Archivo'), doc.fonts.load('400 20px "Bebas Neue"')
+    doc.fonts.load('400 20px "Pirata One"'), doc.fonts.load('700 10px Archivo'), doc.fonts.load('400 20px "Bebas Neue"'), doc.fonts.load('400 20px "Dela Gothic One"')
   ]) : Promise.resolve();
   var started = false;
   var go = function () { if (!started) { started = true; start(); } };

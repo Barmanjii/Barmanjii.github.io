@@ -465,9 +465,9 @@ window.UptimeGym = function (k) {
     rect(c, 70, 70, W - 140, H - 140, 315); c.stroke();
     rect(c, 180, 180, W - 360, H - 360, 205); c.stroke();
     c.setLineDash([26, 22]); rect(c, 125, 125, W - 250, H - 250, 260); c.stroke(); c.setLineDash([]);
-    // light from the ceiling (not in pixel art, where soft light turns into hard bands)
+    // light from the ceiling (not in pixel art or anime, where soft light turns into hard bands)
     var C = 640;
-    if (!k.st().pixel) for (i = Math.floor(x0 / C) - 1; i <= Math.ceil(x1 / C); i++) for (j = Math.floor(y0 / C) - 1; j <= Math.ceil(y1 / C); j++) {
+    if (!k.st().pixel && !k.st().anime) for (i = Math.floor(x0 / C) - 1; i <= Math.ceil(x1 / C); i++) for (j = Math.floor(y0 / C) - 1; j <= Math.ceil(y1 / C); j++) {
       if (i < 0 || j < 0 || i * C > W || j * C > H || hash(i, j, 21) > 0.62) continue;
       c.drawImage(blobWarm, (i + 0.5) * C - 280, (j + 0.5) * C - 170, 560, 340);
     }
@@ -649,7 +649,7 @@ window.UptimeGym = function (k) {
       over: ''
     },
     text: {
-      unit: 'stations', go: 'Walk to', home: 'Back to the front desk', found: 'Station done',
+      unit: 'stations', sfx: 'NEW PR!', go: 'Walk to', home: 'Back to the front desk', found: 'Station done',
       complete: 'Full workout done. Thanks for training with me.', all: 'All stations done',
       hintTouch: 'Tap the floor to walk. Tap a station to train there.',
       dist: function (d) { return Math.max(1, Math.round(d / 30)) + ' m away'; },

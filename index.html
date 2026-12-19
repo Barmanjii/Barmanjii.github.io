@@ -18,12 +18,12 @@
 <link rel="icon" href="assets/roger.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,500..800&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Bebas+Neue&family=Pirata+One&family=Pixelify+Sans:wght@400..700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,500..800&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Bebas+Neue&family=Dela+Gothic+One&family=Pirata+One&family=Pixelify+Sans:wght@400..700&display=swap">
 <link rel="stylesheet" href="assets/voyage.css">
 <script>
   // Pick the mode before anything draws: the sea or the gym (both need JavaScript), or the plain page.
   // Without JavaScript the page is the plain log. ?mode=sea|gym|page|choose and ?view=log set it; the choice is kept.
-  // The art style is set here too, so a pixel visitor never sees a flash of the painted controls.
+  // The art style is set here too, so a pixel or anime visitor never sees a flash of the painted controls.
   (function () {
     var q = new URLSearchParams(location.search), d = document.documentElement, s = q.get('style'), m = q.get('mode');
     try {
@@ -34,7 +34,7 @@
     if (q.get('view') === 'log') m = 'page';   // a one off plain view, not remembered
     if (m === 'page') d.classList.add('minimal'); else d.classList.add('sea');
     d.setAttribute('data-world', m === 'gym' ? 'gym' : 'sea');
-    if (s === 'pixel') d.classList.add('pixel');
+    if (s === 'pixel' || s === 'anime') d.classList.add(s);
   })();
 </script>
 </head>
@@ -81,7 +81,7 @@
     <nav class="hud-btns" aria-label="Quick links">
       <button class="chip" type="button" id="open-chart" aria-keyshortcuts="M"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z"/><path d="M9 4v14M15 6v14"/></svg><span data-gym="Map">Chart</span><kbd>M</kbd></button>
       <button class="chip" type="button" id="open-crew" aria-label="Change captain and art style"><canvas class="badge" id="crew-badge" width="52" height="52" aria-hidden="true"></canvas><span>Crew</span></button>
-      <button class="chip" type="button" id="toggle-style" aria-keyshortcuts="P" aria-label="Switch to pixel art (P)"><svg class="ic-pixel" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"/></svg><svg class="ic-paint" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4l5 5-9 9H6v-5z"/><path d="M4 21h7"/></svg><span id="style-label">Pixel art</span><kbd>P</kbd></button>
+      <button class="chip" type="button" id="toggle-style" aria-keyshortcuts="P" aria-label="Switch to pixel art (P)"><svg class="ic-pixel" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"/></svg><svg class="ic-anime" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5l2.3 5.4 5.6-2.3-2.4 5.5 4.5 1.9-4.5 1.9 2.4 5.5-5.6-2.3L12 21.5l-2.3-5.4-5.6 2.3 2.4-5.5L2 11l4.5-1.9-2.4-5.5 5.6 2.3z"/></svg><svg class="ic-paint" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4l5 5-9 9H6v-5z"/><path d="M4 21h7"/></svg><span id="style-label">Pixel art</span><kbd>P</kbd></button>
       <button class="chip" type="button" id="open-mode" aria-label="Change mode: sea, gym or plain page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l9 5-9 5-9-5z"/><path d="M3 12.5l9 5 9-5"/><path d="M3 17l9 5 9-5"/></svg><span>Mode</span></button>
       <a class="chip ink" href="Vijay_Barman_Resume.pdf"><span>Resume</span></a>
     </nav>
@@ -166,6 +166,7 @@
             <div class="opts">
               <label class="opt"><input type="radio" name="style" value="painted" checked><canvas width="168" height="124" data-style="painted" aria-hidden="true"></canvas><span>Painted</span></label>
               <label class="opt"><input type="radio" name="style" value="pixel"><canvas width="168" height="124" data-style="pixel" aria-hidden="true"></canvas><span>Pixel</span></label>
+              <label class="opt"><input type="radio" name="style" value="anime"><canvas width="168" height="124" data-style="anime" aria-hidden="true"></canvas><span>Anime</span></label>
             </div>
           </fieldset>
         </div>
@@ -195,7 +196,7 @@
   </header>
 
   <main>
-    <section class="isle" id="home" data-isle="home" data-name="Port Pune" data-kicker="Home port" aria-labelledby="home-h">
+    <section class="isle" id="home" data-isle="home" data-name="Port Pune" data-kicker="Home port" data-gym-kicker="Check in" aria-labelledby="home-h">
       <p class="lore">Every voyage starts here.</p>
       <p class="eyebrow">Vijay Barman · Backend Engineer at Peppermint Robotics · Pune</p>
       <h2 id="home-h" class="big">Software for robot fleets, from the robot to the screen.</h2>

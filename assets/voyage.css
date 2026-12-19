@@ -66,8 +66,6 @@ html:not(.sea) .game { display: none; }
 .chip.ink { background: var(--ink); color: var(--paper); }
 .chip .badge { width: 26px; height: 26px; margin-left: -5px; border: 1.5px solid var(--ink); border-radius: 7px; background: var(--paper-2); }
 .chip .ic-paint { display: none; }
-html.pixel .chip .ic-paint { display: block; }
-html.pixel .chip .ic-pixel { display: none; }
 
 .compass { display: flex; align-items: center; gap: 10px; padding: 7px 14px 7px 7px; border: 2px solid var(--ink); border-radius: 999px; background: var(--paper); box-shadow: var(--chunk); cursor: pointer; text-align: left; font: inherit; color: inherit; }
 .compass:hover { transform: translateY(-1px); }
@@ -352,6 +350,65 @@ html.pixel .game .land { white-space: nowrap; }
 html.pixel[data-world=gym] .game { --wood: #2b3038; --wood-2: #f26b1d; --cream: #f7f8f9; }
 html.pixel[data-world=gym] .game .poster { border-radius: 0; }
 html.pixel[data-world=gym] .game :is(.plate-name, .lore, .next b, .chart-list b, .land b) { letter-spacing: 0; }
+
+/* ---------- anime mode: a manga page. White paper, black ink, hard frames, halftone dots, one accent ---------- */
+#ink { position: absolute; inset: 0; width: 100%; height: 100%; display: none; pointer-events: none; }
+html.anime:not(.no-ink) #ink { display: block; }
+.chip .ic-anime { display: none; }
+html.pixel .chip .ic-pixel, html.pixel .chip .ic-paint { display: none; }
+html.pixel .chip .ic-anime { display: block; }
+html.anime .chip .ic-pixel { display: none; }
+html.anime .chip .ic-paint { display: block; }
+html.anime .game {
+  --pirate: "Dela Gothic One", "Arial Black", sans-serif;
+  --paper: #ffffff; --paper-2: #f2f0ec; --paper-3: #e4e1db;
+  --ink: #141016; --muted: #55505a; --line: #141016;
+  --red: #e8574a; --gold: #ffd23f;
+  --chunk: 4px 4px 0 var(--ink);
+  --dots: radial-gradient(circle, rgba(20, 16, 22, 0.22) 1.1px, transparent 1.5px) 0 0 / 7px 7px;
+}
+html.anime[data-world=gym] .game { --red: #f26b1d; }
+html.anime .game :is(.plate, .chip, .compass, .x, .hint, .btn, .keys li, .chart-list button, .opt canvas, .steps li, .skills div) { border-radius: 3px; border-width: 2.5px; box-shadow: var(--chunk); }
+html.anime .game :is(.plate-name, .next b, .land b, .panel-isle b, .chart-head h2, .chart-list b, .lore) { font-weight: 400; letter-spacing: 0; }
+html.anime .game .plate-name { font-size: 1.12rem; }
+html.anime .game .next b { font-size: 1rem; }
+html.anime .game .found { border-left: 2.5px solid var(--ink); }
+html.anime .game .found i { border-radius: 0; height: 9px; border-width: 2px; }
+html.anime .game .found b { background: repeating-linear-gradient(-45deg, var(--ink) 0 2px, var(--gold) 2px 6px); }
+html.anime .game .dial { background: var(--dots), #fff; border-width: 2.5px; }
+/* speech bubble toast */
+html.anime .game .toast { background: #fff; border: 3px solid var(--ink); border-radius: 26px; box-shadow: none; font: 400 1rem/1.3 var(--pirate); padding: 12px 22px; }
+html.anime .game .toast::after { content: ""; position: absolute; left: 26%; bottom: -15px; width: 22px; height: 15px; background: var(--ink); clip-path: polygon(0 0, 100% 0, 10% 100%); }
+html.anime .game .toast::before { content: ""; position: absolute; left: calc(26% + 3px); bottom: -9px; width: 15px; height: 10px; background: #fff; clip-path: polygon(0 0, 100% 0, 10% 100%); z-index: 1; }
+/* the land button is a shout */
+html.anime .game .land { border-radius: 3px; border-width: 3px; box-shadow: 5px 5px 0 var(--ink); transform: translateX(-50%) skewX(-6deg); animation: none; }
+html.anime .game .land:hover { transform: translateX(-50%) skewX(-6deg) translateY(-2px); }
+/* panels are manga panels: heavy frame, a halftone corner */
+html.anime .game .panel { border-left: 5px solid var(--ink); box-shadow: -8px 0 0 #fff, -12px 0 0 var(--ink); }
+html.anime .game .panel::before { background: var(--dots); -webkit-mask: linear-gradient(200deg, #000, transparent 28%); mask: linear-gradient(200deg, #000, transparent 28%); }
+html.anime .game :is(.panel-top, .panel-foot) { border-color: var(--ink); border-style: solid; }
+html.anime .game .panel-isle b { font-size: 1.6rem; }
+html.anime .game .poster, html.anime[data-world=gym] .game .poster { transform: rotate(-1.5deg); background: var(--dots), #fff; border: 3px solid var(--ink); border-radius: 0; border-top-width: 3px; box-shadow: 6px 6px 0 var(--ink); color: var(--ink); }
+html.anime .game .poster-pic { background: #fff; border: 3px solid var(--ink); border-radius: 0; }
+html.anime .game :is(.poster-top, .poster-name, .poster-for) { font-weight: 400; letter-spacing: 0; }
+html.anime .game .poster-top { font-size: 2.5rem; }
+html.anime .game .poster-name { font-size: 1.6rem; }
+html.anime .game .poster-for { font-size: 0.95rem; border-color: var(--ink); }
+html.anime .game .intro { background: var(--dots), linear-gradient(180deg, rgba(255, 255, 255, 0.1), rgba(20, 16, 22, 0.35)); }
+html.anime .game :is(.intro-card, .chart-card) { border-radius: 0; border: 4px solid var(--ink); box-shadow: 10px 10px 0 var(--ink); }
+html.anime .game .intro-copy h1 { font-weight: 400; font-size: clamp(1.8rem, 3.4vw, 2.5rem); line-height: 1.1; letter-spacing: 0; }
+html.anime .game .keys li { border-style: solid; box-shadow: none; }
+html.anime .game .opt input:checked ~ canvas { background-color: var(--gold); box-shadow: 0 0 0 3px var(--ink), 5px 6px 0 3px var(--ink); }
+html.anime .game .chart-map { border-radius: 0; }
+html.anime .game .status { border-radius: 0; }
+html.anime .game .go { border-radius: 3px; }
+@media (max-width: 760px) {
+  html.anime .game .plate-name { font-size: 0.9rem; }
+  html.anime .game .panel { border-left: 0; border-top: 5px solid var(--ink); border-radius: 0; box-shadow: 0 -8px 0 #fff, 0 -12px 0 var(--ink); }
+  html.anime .game .poster-top { font-size: 1.9rem; }
+  html.anime .game .land { font-size: 0.92rem; padding: 0 14px; }
+}
+@media (prefers-reduced-motion: reduce) { html.anime .game .land { transform: translateX(-50%); } }
 
 /* ---------- just the page: no game, no theme ---------- */
 html.minimal { --paper: #ffffff; --paper-2: #f4f6f8; --ink: #1d2127; --muted: #5d6673; --line: #e3e7ea; --link: #0b62a4; --red: #c8372d; --gold: #e0a326; }
