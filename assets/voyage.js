@@ -540,7 +540,7 @@
         // sign
         ctx.beginPath(); ctx.moveTo(-126, 72); ctx.lineTo(-126, 46); ctx.moveTo(-64, 72); ctx.lineTo(-64, 46); fs(ctx, null, 2.6);
         rect(ctx, -136, 24, 82, 28, 3); fs(ctx, '#f6d886', 2);
-        label(ctx, 'FLEET COPILOT', -95, 34, 9);
+        label(ctx, 'NEW BUILD', -95, 34, 9);
         ctx.save(); rect(ctx, -132, 42, 74, 6); ctx.clip(); ctx.fillStyle = '#ffcf3f'; ctx.fillRect(-132, 42, 74, 6); ctx.fillStyle = OL;
         for (var k = -132; k < -56; k += 8) { ctx.beginPath(); ctx.moveTo(k, 48); ctx.lineTo(k + 4, 42); ctx.lineTo(k + 8, 42); ctx.lineTo(k + 4, 48); ctx.fill(); }
         ctx.restore();
