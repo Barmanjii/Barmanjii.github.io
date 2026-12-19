@@ -18,13 +18,16 @@
 <link rel="icon" href="assets/roger.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,500..800&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Pirata+One&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,500..800&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Pirata+One&family=Pixelify+Sans:wght@400..700&display=swap">
 <link rel="stylesheet" href="assets/voyage.css">
 <script>
   // The sea needs JavaScript. Without it, or with ?view=log, the page reads as a plain log.
+  // The art style is set here too, so a pixel visitor never sees a flash of the painted controls.
   (function () {
-    var q = new URLSearchParams(location.search);
-    if (q.get('view') !== 'log') document.documentElement.classList.add('sea');
+    var q = new URLSearchParams(location.search), d = document.documentElement, s = q.get('style');
+    if (q.get('view') !== 'log') d.classList.add('sea');
+    try { s = s || localStorage.getItem('uptime.style'); } catch (e) { }
+    if (s === 'pixel') d.classList.add('pixel');
   })();
 </script>
 </head>
@@ -62,6 +65,8 @@
     </div>
     <nav class="hud-btns" aria-label="Quick links">
       <button class="chip" type="button" id="open-chart" aria-keyshortcuts="M"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z"/><path d="M9 4v14M15 6v14"/></svg><span>Chart</span><kbd>M</kbd></button>
+      <button class="chip" type="button" id="open-crew" aria-label="Change captain and art style"><canvas class="badge" id="crew-badge" width="52" height="52" aria-hidden="true"></canvas><span>Crew</span></button>
+      <button class="chip" type="button" id="toggle-style" aria-keyshortcuts="P" aria-label="Switch to pixel art (P)"><svg class="ic-pixel" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"/></svg><svg class="ic-paint" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4l5 5-9 9H6v-5z"/><path d="M4 21h7"/></svg><span id="style-label">Pixel art</span><kbd>P</kbd></button>
       <a class="chip" href="index.html?view=log"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h11l3 3v13H5z"/><path d="M8 10h8M8 14h8M8 18h5"/></svg><span>Read as a page</span></a>
       <a class="chip ink" href="Vijay_Barman_Resume.pdf"><span>Resume</span></a>
     </nav>
@@ -115,12 +120,30 @@
         <h1 id="intro-h">Ahoy. This portfolio is a sea.</h1>
         <p>I'm Vijay. I build the software behind robot fleets, from the robot to the cloud to the operator's screen. Every island out there is one piece of my work.</p>
         <ul class="keys">
-          <li><span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or arrows</span>sail</li>
+          <li><span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or arrows</span>steer</li>
           <li><span>Click or tap the sea</span>set a course</li>
           <li><span><kbd>E</kbd></span>land on an island</li>
           <li><span><kbd>M</kbd></span>open the chart</li>
         </ul>
         <p class="touch-note">Tap the sea to sail. Tap an island to land on it.</p>
+        <div class="pickers">
+          <fieldset class="pick">
+            <legend>Who's at the helm?</legend>
+            <div class="opts">
+              <label class="opt"><input type="radio" name="crew" value="vijay" checked><canvas width="116" height="124" data-crew="vijay" aria-hidden="true"></canvas><span>Vijay</span></label>
+              <label class="opt"><input type="radio" name="crew" value="bolt"><canvas width="116" height="124" data-crew="bolt" aria-hidden="true"></canvas><span>Bolt</span></label>
+              <label class="opt"><input type="radio" name="crew" value="mira"><canvas width="116" height="124" data-crew="mira" aria-hidden="true"></canvas><span>Mira</span></label>
+              <label class="opt"><input type="radio" name="crew" value="pip"><canvas width="116" height="124" data-crew="pip" aria-hidden="true"></canvas><span>Pip</span></label>
+            </div>
+          </fieldset>
+          <fieldset class="pick">
+            <legend>Art style <kbd>P</kbd></legend>
+            <div class="opts">
+              <label class="opt"><input type="radio" name="style" value="painted" checked><canvas width="168" height="124" data-style="painted" aria-hidden="true"></canvas><span>Painted</span></label>
+              <label class="opt"><input type="radio" name="style" value="pixel"><canvas width="168" height="124" data-style="pixel" aria-hidden="true"></canvas><span>Pixel</span></label>
+            </div>
+          </fieldset>
+        </div>
         <div class="intro-actions">
           <button class="btn primary big" type="button" id="set-sail">Set sail</button>
           <a class="btn" href="index.html?view=log">Read it as a page</a>

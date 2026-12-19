@@ -64,6 +64,10 @@ html:not(.sea) .game { display: none; }
 .chip svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linejoin: round; }
 .chip kbd { font-size: 0.65rem; padding: 0 4px; }
 .chip.ink { background: var(--ink); color: var(--paper); }
+.chip .badge { width: 26px; height: 26px; margin-left: -5px; border: 1.5px solid var(--ink); border-radius: 7px; background: var(--paper-2); }
+.chip .ic-paint { display: none; }
+html.pixel .chip .ic-paint { display: block; }
+html.pixel .chip .ic-pixel { display: none; }
 
 .compass { display: flex; align-items: center; gap: 10px; padding: 7px 14px 7px 7px; border: 2px solid var(--ink); border-radius: 999px; background: var(--paper); box-shadow: var(--chunk); cursor: pointer; text-align: left; font: inherit; color: inherit; }
 .compass:hover { transform: translateY(-1px); }
@@ -142,6 +146,21 @@ html:not(.sea) .game { display: none; }
 .keys span { font-weight: 600; }
 .touch-note { display: none; margin: 14px 0 0; font-weight: 600; }
 .intro-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 22px; }
+
+/* crew and art style pickers */
+.pickers { display: flex; flex-wrap: wrap; gap: 12px 24px; margin: 18px 0 0; }
+.pick { border: 0; margin: 0; padding: 0; min-width: 0; }
+.pick legend { padding: 0; margin: 0 0 7px; font: 600 0.7rem/1.2 var(--mono); text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
+.pick legend kbd { font-size: 0.6rem; padding: 0 3px; margin-left: 4px; }
+.opts { display: flex; gap: 8px; }
+.opt { position: relative; display: grid; justify-items: center; gap: 5px; cursor: pointer; font: 600 0.78rem/1 var(--body); }
+.opt input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.opt canvas { display: block; width: 58px; height: 62px; border: 2px solid var(--ink); border-radius: 12px; background: var(--paper-2); box-shadow: 0 2px 0 var(--ink); transition: transform .12s ease; }
+.opt canvas[data-style] { width: 84px; }
+.opt:hover canvas { transform: translateY(-2px); }
+.opt input:checked ~ canvas { background-color: #ffe39a; box-shadow: 0 0 0 3px var(--gold), 0 4px 0 2px var(--ink); }
+.opt input:checked ~ span { color: var(--red); }
+.opt input:focus-visible ~ canvas { outline: 3px solid var(--link); outline-offset: 4px; }
 
 .toast { position: absolute; left: 50%; top: 84px; transform: translate(-50%, -20px); margin: 0; padding: 10px 18px; border: 2px solid var(--ink); border-radius: 12px; background: var(--gold); box-shadow: var(--chunk); font: 600 0.95rem/1.3 var(--body); opacity: 0; pointer-events: none; transition: opacity .3s ease, transform .3s ease; text-align: center; max-width: calc(100% - 32px); }
 .toast.on { opacity: 1; transform: translate(-50%, 0); }
@@ -240,6 +259,9 @@ html:not(.sea) .game { display: none; }
   .poster-name { font-size: 1.6rem; }
   .keys { display: none; }
   .touch-note { display: block; }
+  .pickers { gap: 10px 16px; margin-top: 14px; }
+  .opt canvas { width: 52px; height: 56px; }
+  .opt canvas[data-style] { width: 72px; }
   .intro-actions .btn { flex: 1 1 auto; }
   .chart { padding: 8px; }
   .chart-card { padding: 14px 12px; }
@@ -249,6 +271,32 @@ html:not(.sea) .game { display: none; }
   .log-bar nav a:not(.sea-link) { display: none; }
   .log .isle { padding: 20px 18px; }
 }
+/* ---------- pixel mode: square corners, wood frames, a pixel font for display text ---------- */
+html.pixel .game { --pirate: "Pixelify Sans", "Courier New", monospace; --chunk: 3px 3px 0 var(--ink); --wood: #5a3419; --wood-2: #b86f50; --cream: #fbe9c2; }
+html.pixel .game :is(.plate, .chip, .compass, .btn, .x, .land, .toast, .hint, kbd, .keys li, .chart-list button, .chart-list .tick, .chart-map, .found i, .opt canvas, .chip .badge, .chips li, .steps li, .skills div, .tags li, .go, .poster-pic, .status) { border-radius: 0; }
+html.pixel .game :is(.plate, .chip, .compass, .hint, .toast) { border-color: var(--wood); background-color: var(--cream); box-shadow: 3px 3px 0 var(--wood); }
+html.pixel .game .chip.ink { background: var(--wood); color: var(--cream); }
+html.pixel .game .toast { background: var(--gold); }
+html.pixel .game :is(.intro-card, .chart-card) { border-radius: 0; border: 4px solid var(--wood); background: var(--cream); box-shadow: 0 0 0 4px var(--wood-2), 0 0 0 8px var(--wood), 10px 14px 0 8px rgba(20, 12, 6, 0.35); }
+html.pixel .game .panel { background: var(--cream); border-left: 6px solid var(--wood); box-shadow: -6px 0 0 var(--wood-2), -10px 0 0 var(--wood); }
+html.pixel .game .panel-foot { background: var(--cream); }
+html.pixel .game .poster { border-radius: 0; box-shadow: inset 0 0 0 4px rgba(255, 255, 255, 0.25), 4px 4px 0 var(--ink); }
+html.pixel .game .land { border-radius: 0; animation-timing-function: steps(2, jump-none); }
+html.pixel .game canvas:not(#sea) { image-rendering: pixelated; }
+html.pixel .game :is(.isle h2, .isle h3, .route b, .steps b) { font-family: var(--pirate); font-weight: 600; font-stretch: normal; letter-spacing: 0; }
+html.pixel .game .intro-copy h1 { font-weight: 600; font-size: clamp(2rem, 4.4vw, 3rem); line-height: 1.05; }
+html.pixel .game .poster-top { font-size: 2.9rem; }
+html.pixel .game .panel-isle b { font-size: 1.75rem; font-weight: 600; }
+html.pixel .game .plate-name { font-size: 1.15rem; white-space: nowrap; }
+html.pixel .game .land { white-space: nowrap; }
+@media (max-width: 760px) {
+  html.pixel .game .plate-name { font-size: 0.95rem; }
+  html.pixel .game .poster-top { font-size: 2.05rem; }
+  html.pixel .game .poster-name { font-size: 1.3rem; }
+  html.pixel .game .land { font-size: 0.92rem; padding: 0 14px; }
+  html.pixel .game .panel { border-left: 0; border-top: 6px solid var(--wood); border-radius: 0; box-shadow: 0 -6px 0 var(--wood-2), 0 -10px 0 var(--wood); }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
 }
