@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Vijay Barman, Backend Engineer</title>
-<meta name="description" content="Backend engineer in Pune. I build the software behind robot fleets, from the robot to the cloud to the operator's screen.">
+<meta name="description" content="Backend engineer in Pune. I build the software behind robot fleets, from the robot to the cloud to the operator's screen. Sail the sea to see my work.">
 <meta property="og:title" content="Vijay Barman, Backend Engineer">
-<meta property="og:description" content="Software for robot fleets: Python, FastAPI, PostgreSQL, AWS, Terraform, ROS 2. Fast with AI coding agents, with guardrails.">
+<meta property="og:description" content="Software for robot fleets: Python, FastAPI, PostgreSQL, AWS, Terraform, ROS 2. My portfolio is a sea: sail to each island to see the work.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://barmanjii.github.io/">
 <meta property="og:image" content="https://barmanjii.github.io/assets/og-card.png">
@@ -14,109 +14,235 @@
 <meta property="og:image:height" content="627">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="color-scheme" content="light">
+<meta name="theme-color" content="#2c9fd8">
+<link rel="icon" href="assets/roger.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,500..800&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
-<link rel="stylesheet" href="assets/site.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,500..800&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Pirata+One&display=swap">
+<link rel="stylesheet" href="assets/voyage.css">
+<script>
+  // The sea needs JavaScript. Without it, or with ?view=log, the page reads as a plain log.
+  (function () {
+    var q = new URLSearchParams(location.search);
+    if (q.get('view') !== 'log') document.documentElement.classList.add('sea');
+  })();
+</script>
 </head>
 <body>
-<header class="bar">
-  <div class="wrap">
-    <a class="mark" href="#top">Vijay Barman</a>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="roger" viewBox="0 0 100 100">
+    <g stroke="#1b1410" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+      <g transform="rotate(38 50 56)" fill="#fff"><rect x="10" y="51" width="80" height="10" rx="5"/><circle cx="11" cy="51" r="6"/><circle cx="11" cy="61" r="6"/><circle cx="89" cy="51" r="6"/><circle cx="89" cy="61" r="6"/></g>
+      <g transform="rotate(-38 50 56)" fill="#fff"><rect x="10" y="51" width="80" height="10" rx="5"/><circle cx="11" cy="51" r="6"/><circle cx="11" cy="61" r="6"/><circle cx="89" cy="51" r="6"/><circle cx="89" cy="61" r="6"/></g>
+      <path d="M50 22V11" fill="none"/><circle cx="50" cy="8" r="4.5" fill="#ffcf3f"/>
+      <rect x="21" y="35" width="9" height="15" rx="2.5" fill="#cfd6da"/><rect x="70" y="35" width="9" height="15" rx="2.5" fill="#cfd6da"/>
+      <rect x="35" y="54" width="30" height="18" rx="6" fill="#fff"/>
+      <rect x="27" y="20" width="46" height="42" rx="15" fill="#fff"/>
+    </g>
+    <circle cx="40" cy="40" r="7.5" fill="#1b1410"/><circle cx="60" cy="40" r="7.5" fill="#1b1410"/>
+    <circle cx="41.8" cy="38.4" r="2.6" fill="#4fe0ff"/><circle cx="61.8" cy="38.4" r="2.6" fill="#4fe0ff"/>
+    <path d="M50 46l-4 6h8z" fill="#1b1410"/>
+    <path d="M43 62v9M50 62v9M57 62v9" stroke="#1b1410" stroke-width="2.6" stroke-linecap="round"/>
+  </symbol>
+</svg>
+
+<!-- The sea: a canvas world plus a few HTML controls on top. Hidden in log view. -->
+<div class="game" id="game">
+  <canvas id="sea" aria-hidden="true"></canvas>
+
+  <div class="hud hud-top">
+    <div class="plate">
+      <svg class="plate-flag" aria-hidden="true"><use href="#roger"/></svg>
+      <div>
+        <p class="plate-name">Vijay Barman</p>
+        <p class="plate-sub">Backend engineer · robot fleets</p>
+      </div>
+      <div class="found" aria-live="polite"><span id="found-n">0</span>/<span id="found-of">12</span> islands<i><b id="found-bar"></b></i></div>
+    </div>
+    <nav class="hud-btns" aria-label="Quick links">
+      <button class="chip" type="button" id="open-chart" aria-keyshortcuts="M"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z"/><path d="M9 4v14M15 6v14"/></svg><span>Chart</span><kbd>M</kbd></button>
+      <a class="chip" href="index.html?view=log"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h11l3 3v13H5z"/><path d="M8 10h8M8 14h8M8 18h5"/></svg><span>Read as a page</span></a>
+      <a class="chip ink" href="Vijay_Barman_Resume.pdf"><span>Resume</span></a>
+    </nav>
+  </div>
+
+  <div class="hud hud-bottom">
+    <button class="compass" type="button" id="compass" aria-label="Set course for the next island">
+      <span class="dial" aria-hidden="true"><i id="needle"></i></span>
+      <span class="next"><small>Next island</small><b id="next-name">Twin Cloud Isle</b><small id="next-dist"></small></span>
+    </button>
+    <button class="land" type="button" id="land" hidden aria-keyshortcuts="E"><span>Land on <b id="land-name"></b></span><kbd>E</kbd></button>
+    <p class="hint" id="hint"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or arrows to sail. Click the sea to set a course.</p>
+  </div>
+
+  <aside class="panel" id="panel" role="dialog" aria-modal="false" aria-labelledby="panel-title" hidden>
+    <div class="panel-top">
+      <p class="panel-isle" id="panel-isle"></p>
+      <button class="x" type="button" id="panel-close" aria-label="Back to sea (Esc)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    </div>
+    <div class="panel-body" id="panel-body"></div>
+    <div class="panel-foot">
+      <button class="btn primary" type="button" id="panel-next">Sail on</button>
+      <button class="btn" type="button" id="panel-back">Back to sea</button>
+    </div>
+  </aside>
+
+  <div class="chart" id="chart" role="dialog" aria-modal="true" aria-labelledby="chart-h" hidden>
+    <div class="chart-card">
+      <div class="chart-head">
+        <h2 id="chart-h">Sea chart</h2>
+        <p>Pick an island and the ship sails there.</p>
+        <button class="x" type="button" id="chart-close" aria-label="Close chart (Esc)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+      </div>
+      <div class="chart-map" id="chart-map"></div>
+      <ol class="chart-list" id="chart-list"></ol>
+    </div>
+  </div>
+
+  <div class="intro" id="intro" role="dialog" aria-modal="true" aria-labelledby="intro-h" hidden>
+    <div class="intro-card">
+      <figure class="poster" aria-label="Wanted poster">
+        <p class="poster-top">Wanted</p>
+        <div class="poster-pic"><svg aria-hidden="true"><use href="#roger"/></svg></div>
+        <p class="poster-name">Vijay Barman</p>
+        <p class="poster-epithet">Captain of <i>The Uptime</i></p>
+        <p class="poster-for"><small>Wanted for</small>backends that keep robot fleets online</p>
+        <p class="poster-foot"><span>Pune</span><span>At sea since 2022</span></p>
+      </figure>
+      <div class="intro-copy">
+        <p class="kicker">Backend engineer · robot fleets · Pune</p>
+        <h1 id="intro-h">Ahoy. This portfolio is a sea.</h1>
+        <p>I'm Vijay. I build the software behind robot fleets, from the robot to the cloud to the operator's screen. Every island out there is one piece of my work.</p>
+        <ul class="keys">
+          <li><span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or arrows</span>sail</li>
+          <li><span>Click or tap the sea</span>set a course</li>
+          <li><span><kbd>E</kbd></span>land on an island</li>
+          <li><span><kbd>M</kbd></span>open the chart</li>
+        </ul>
+        <p class="touch-note">Tap the sea to sail. Tap an island to land on it.</p>
+        <div class="intro-actions">
+          <button class="btn primary big" type="button" id="set-sail">Set sail</button>
+          <a class="btn" href="index.html?view=log">Read it as a page</a>
+          <a class="btn" href="Vijay_Barman_Resume.pdf">Resume (PDF)</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <p class="toast" id="toast" role="status" aria-live="polite"></p>
+</div>
+
+<!-- The captain's log: every island as plain HTML. This is what search engines, screen readers and the "Read as a page" link get. The sea reads its panels from here. -->
+<div class="log" id="log">
+  <header class="log-bar">
+    <a class="log-mark" href="index.html"><svg aria-hidden="true"><use href="#roger"/></svg>Vijay Barman</a>
     <nav aria-label="Sections">
       <a href="#work">Work</a>
       <a href="#ai">AI</a>
-      <a class="opt" href="#life">Life</a>
       <a href="#contact">Contact</a>
+      <a class="sea-link" href="index.html">Back to the sea</a>
     </nav>
-  </div>
-</header>
+  </header>
 
-<main id="top">
-  <div class="wrap">
-    <section class="hero" aria-label="Intro">
+  <main>
+    <section class="isle" id="home" data-isle="home" data-name="Port Pune" data-kicker="Home port" aria-labelledby="home-h">
+      <p class="lore">Every voyage starts here.</p>
       <p class="eyebrow">Vijay Barman · Backend Engineer at Peppermint Robotics · Pune</p>
-      <h1>Software for robot fleets, from the robot to the screen.</h1>
-      <div class="lede">
-        <p>I build backends that keep working in messy places: factories with no internet, two AWS regions, robots in the field.</p>
-        <p>Python and AWS first. I design for operators, and I use AI coding agents to move fast, with guardrails I helped write.</p>
-      </div>
+      <h2 id="home-h" class="big">Software for robot fleets, from the robot to the screen.</h2>
+      <p>I build backends that keep working in messy places: factories with no internet, two AWS regions, robots in the field.</p>
+      <p class="muted">Python and AWS first. I design for operators, and I use AI coding agents to move fast, with guardrails I helped write.</p>
+      <ol class="route" aria-label="The route I work across, from the robot to the operator's screen">
+        <li><b>Robot</b><span>ROS 2 · C++</span></li>
+        <li><b>Site</b><span>Docker · MQTT · mTLS</span></li>
+        <li><b>Cloud</b><span>FastAPI · AWS · Terraform</span></li>
+        <li><b>Operator</b><span>React · Flutter</span></li>
+      </ol>
       <ul class="links">
         <li><a class="btn primary" href="Vijay_Barman_Resume.pdf">Resume (PDF)</a></li>
         <li><a class="btn" href="https://www.linkedin.com/in/barmanjii88">LinkedIn</a></li>
         <li><a class="btn" href="https://github.com/Barmanjii">GitHub</a></li>
-        <li><button class="btn copy" type="button" data-copy="vbarman116@gmail.com"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg><span>Copy email</span></button></li>
+        <li><button class="btn copy" type="button" data-copy="vbarman116@gmail.com"><span>Copy email</span></button></li>
       </ul>
-
-      <div class="flow" role="img" aria-label="The layers I work across: robot, site, cloud and operator screen, with data flowing up and commands flowing down.">
-        <div class="node"><b><i></i>Robot</b><span>ROS 2 · C++</span></div>
-        <div class="link" aria-hidden="true"><span class="up"></span><span class="down"></span></div>
-        <div class="node"><b><i></i>Site</b><span>Docker · MQTT · mTLS</span></div>
-        <div class="link" aria-hidden="true"><span class="up"></span><span class="down"></span></div>
-        <div class="node"><b><i></i>Cloud</b><span>FastAPI · AWS · Terraform</span></div>
-        <div class="link" aria-hidden="true"><span class="up"></span><span class="down"></span></div>
-        <div class="node"><b><i></i>Operator</b><span>React · Flutter</span></div>
-      </div>
-      <p class="legend"><span>telemetry and reports</span><span class="cmd">missions, updates, settings</span></p>
     </section>
 
-    <section id="work" aria-labelledby="work-h">
-      <div class="head">
-        <h2 id="work-h">Selected work</h2>
-        <p>Short hooks. Open one for how it works.</p>
-      </div>
-      <div class="grid">
-        <a class="card" href="work/two-regions.html">
-          <p class="eyebrow">Cloud · 2026</p>
-          <h3>Two regions, one fleet</h3>
-          <p class="hook">One login for the world, data that stays in its own region, and a robot's whole history moves when the robot does.</p>
-          <p class="result">I wrote nearly all of the transfer and rollout code.</p>
-          <div class="more"><ul class="chips"><li>AWS Lambda</li><li>DynamoDB</li><li>Terraform</li></ul><span class="go">How it works</span></div>
-        </a>
-        <a class="card" href="work/offline-fleet-manager.html">
-          <p class="eyebrow">Site · 2026</p>
-          <h3>A fleet manager with no internet</h3>
-          <p class="hook">The factory said no internet. So the fleet manager moved onto the factory floor.</p>
-          <p class="result">VDA&nbsp;5050, MQTT over mutual TLS, one offline install.</p>
-          <div class="more"><ul class="chips"><li>Docker</li><li>MQTT</li><li>VDA 5050</li></ul><span class="go">How it works</span></div>
-        </a>
-        <a class="card" href="work/robot-gateway.html">
-          <p class="eyebrow">Robot · since 2024</p>
-          <h3>The robot's gateway to the cloud</h3>
-          <p class="hook">One service on every robot sends data up, takes settings down, and serves a small web editor to field engineers.</p>
-          <p class="result">I started it and wrote most of it.</p>
-          <div class="more"><ul class="chips"><li>ROS 2</li><li>C++</li><li>REST</li></ul><span class="go">How it works</span></div>
-        </a>
-        <a class="card" href="work/licenses.html">
-          <p class="eyebrow">Security · 2026</p>
-          <h3>Licenses that survive a power cut</h3>
-          <p class="hook">A broken license file can stop a working robot. Now it is hard to break and quick to fix.</p>
-          <p class="result">Built across the robot, the backend and both apps.</p>
-          <div class="more"><ul class="chips"><li>Signatures</li><li>Atomic writes</li><li>Audit</li></ul><span class="go">How it works</span></div>
-        </a>
-        <a class="card" href="work/fleet-backend.html">
-          <p class="eyebrow">Product · since 2022</p>
-          <h3>One backend, every screen</h3>
-          <p class="hook">The API behind the web dashboard and the mobile app, serving many customers at once, each seeing only what they should.</p>
-          <p class="result">Most of the backend since 2022, and a big part of the app in 2026.</p>
-          <div class="more"><ul class="chips"><li>FastAPI</li><li>OPA</li><li>Flutter</li></ul><span class="go">How it works</span></div>
-        </a>
-        <a class="card" href="work/robot-discovery.html">
-          <p class="eyebrow">Field · since 2024</p>
-          <h3>No one types an IP on a factory floor</h3>
-          <p class="hook">The field app finds every robot on the network by itself, then installs, updates and fixes it.</p>
-          <p class="result">I wrote the robot side and the first app side.</p>
-          <div class="more"><ul class="chips"><li>UDP</li><li>ROS 2</li><li>Flutter</li></ul><span class="go">How it works</span></div>
-        </a>
-      </div>
+    <div class="log-group" id="work">
+      <h2 class="group-h">Selected work</h2>
+      <p class="group-sub">Six islands, one project each. Most of my work code is private, so each one links to a short write up.</p>
+
+      <section class="isle work" id="two-regions" data-isle="two-regions" data-name="Twin Cloud Isle" data-kicker="Cloud · 2026" aria-labelledby="two-regions-h">
+        <p class="lore">Two peaks, two regions, one crew.</p>
+        <h3 id="two-regions-h">Two regions, one fleet</h3>
+        <p class="hook">One login for the world, data that stays in its own region, and a robot's whole history moves when the robot does.</p>
+        <p class="result">I wrote nearly all of the transfer and rollout code.</p>
+        <ul class="chips"><li>AWS Lambda</li><li>DynamoDB</li><li>Terraform</li></ul>
+        <a class="go" href="work/two-regions.html">How it works</a>
+      </section>
+
+      <section class="isle work" id="offline" data-isle="offline" data-name="Fogbound Isle" data-kicker="Site · 2026" aria-labelledby="offline-h">
+        <p class="lore">No signal reaches this island. The fleet runs anyway.</p>
+        <h3 id="offline-h">A fleet manager with no internet</h3>
+        <p class="hook">The factory said no internet. So the fleet manager moved onto the factory floor.</p>
+        <p class="result">VDA&nbsp;5050, MQTT over mutual TLS, one offline install.</p>
+        <ul class="chips"><li>Docker</li><li>MQTT</li><li>VDA 5050</li></ul>
+        <a class="go" href="work/offline-fleet-manager.html">How it works</a>
+      </section>
+
+      <section class="isle work" id="gateway" data-isle="gateway" data-name="Lighthouse Rock" data-kicker="Robot · since 2024" aria-labelledby="gateway-h">
+        <p class="lore">Every robot's light to the cloud.</p>
+        <h3 id="gateway-h">The robot's gateway to the cloud</h3>
+        <p class="hook">One service on every robot sends data up, takes settings down, and serves a small web editor to field engineers.</p>
+        <p class="result">I started it and wrote most of it.</p>
+        <ul class="chips"><li>ROS 2</li><li>C++</li><li>REST</li></ul>
+        <a class="go" href="work/robot-gateway.html">How it works</a>
+      </section>
+
+      <section class="isle work" id="licenses" data-isle="licenses" data-name="Storm Keep" data-kicker="Security · 2026" aria-labelledby="licenses-h">
+        <p class="lore">Storms hit. The keep holds.</p>
+        <h3 id="licenses-h">Licenses that survive a power cut</h3>
+        <p class="hook">A broken license file can stop a working robot. Now it is hard to break and quick to fix.</p>
+        <p class="result">Built across the robot, the backend and both apps.</p>
+        <ul class="chips"><li>Signatures</li><li>Atomic writes</li><li>Audit</li></ul>
+        <a class="go" href="work/licenses.html">How it works</a>
+      </section>
+
+      <section class="isle work" id="discovery" data-isle="discovery" data-name="Echo Reef" data-kicker="Field · since 2024" aria-labelledby="discovery-h">
+        <p class="lore">Call out over the reef and every robot answers.</p>
+        <h3 id="discovery-h">No one types an IP on a factory floor</h3>
+        <p class="hook">The field app finds every robot on the network by itself, then installs, updates and fixes it.</p>
+        <p class="result">I wrote the robot side and the first app side.</p>
+        <ul class="chips"><li>UDP</li><li>ROS 2</li><li>Flutter</li></ul>
+        <a class="go" href="work/robot-discovery.html">How it works</a>
+      </section>
+
+      <section class="isle work" id="backend" data-isle="backend" data-name="Lantern Bay" data-kicker="Product · since 2022" aria-labelledby="backend-h">
+        <p class="lore">One harbour lights every window.</p>
+        <h3 id="backend-h">One backend, every screen</h3>
+        <p class="hook">The API behind the web dashboard and the mobile app, serving many customers at once, each seeing only what they should.</p>
+        <p class="result">Most of the backend since 2022, and a big part of the app in 2026.</p>
+        <ul class="chips"><li>FastAPI</li><li>OPA</li><li>Flutter</li></ul>
+        <a class="go" href="work/fleet-backend.html">How it works</a>
+      </section>
+    </div>
+
+    <section class="isle" id="shipyard" data-isle="shipyard" data-name="Shipwright's Cove" data-kicker="Building now" aria-labelledby="shipyard-h">
+      <p class="lore">A new ship on the slipway.</p>
+      <p class="status">Building · Jan 2027</p>
+      <h2 id="shipyard-h">Fleet Copilot</h2>
+      <p>A robot fleet simulator with an AI agent that answers operations questions through an MCP server. Any write the agent makes is gated by OPA rules, and an eval set checks its answers. Open source, on GitHub when ready.</p>
+      <ul class="chips"><li>Python</li><li>MQTT</li><li>TimescaleDB</li><li>MCP</li><li>OPA</li><li>React</li></ul>
+      <ol class="miles" aria-label="Milestones">
+        <li><code>M1</code><span>Simulated robots publish their state over MQTT</span></li>
+        <li><code>M2</code><span>FastAPI service, TimescaleDB, a live fleet page</span></li>
+        <li><code>M3</code><span>MCP server, the agent, 50 eval questions, OPA gated writes</span></li>
+        <li><code>M4</code><span>Architecture write up and a 2 minute demo</span></li>
+      </ol>
     </section>
 
-    <section id="ai" aria-labelledby="ai-h">
-      <div class="head">
-        <h2 id="ai-h">How I work with AI</h2>
-        <p>Claude Code and Cursor, every day.</p>
-      </div>
-      <p class="ai-intro">Coding agents let me ramp up fast on new or legacy code and move quickly once I know it. Speed only counts if it is safe, so every change goes through the same five steps.</p>
+    <section class="isle" id="ai" data-isle="ai" data-name="Navigator's Isle" data-kicker="How I work with AI" aria-labelledby="ai-h">
+      <p class="lore">A fast crew still follows a code.</p>
+      <h2 id="ai-h">How I work with AI</h2>
+      <p>Claude Code and Cursor, every day. Coding agents let me ramp up fast on new or legacy code and move quickly once I know it. Speed only counts if it is safe, so every change goes through the same five steps.</p>
       <ol class="steps">
         <li><b>Rules</b><span>Written rules the agents follow: style, limits, what never to touch. I helped write my team's.</span></li>
         <li><b>Plan</b><span>The agent proposes a plan. I review the design before any code is written.</span></li>
@@ -124,83 +250,50 @@
         <li><b>Check</b><span>Tests, code review, and a dry run on a real system before anything ships.</span></li>
         <li><b>Learn</b><span>Every mistake becomes a new rule, so it does not happen twice.</span></li>
       </ol>
+      <p class="muted">My shared rules and skills for coding agents are public: <a href="https://github.com/Barmanjii/ai-playbook">ai-playbook</a>.</p>
     </section>
 
-    <section id="building" aria-labelledby="build-h">
-      <div class="head">
-        <h2 id="build-h">Building now</h2>
-        <p>Open source, on GitHub when ready.</p>
-      </div>
-      <div class="build">
-        <div>
-          <span class="status">Building · Jan 2027</span>
-          <h3>Fleet Copilot</h3>
-          <p>A robot fleet simulator with an AI agent that answers operations questions through an MCP server. Any write the agent makes is gated by OPA rules, and an eval set checks its answers.</p>
-          <ul class="chips"><li>Python</li><li>MQTT</li><li>TimescaleDB</li><li>MCP</li><li>OPA</li><li>React</li></ul>
-        </div>
-        <ol class="miles" aria-label="Milestones">
-          <li><code>M1</code><span>Simulated robots publish their state over MQTT</span></li>
-          <li><code>M2</code><span>FastAPI service, TimescaleDB, a live fleet page</span></li>
-          <li><code>M3</code><span>MCP server, the agent, 50 eval questions, OPA gated writes</span></li>
-          <li><code>M4</code><span>Architecture write up and a 2 minute demo</span></li>
-        </ol>
-      </div>
-    </section>
-
-    <section aria-labelledby="skills-h">
-      <div class="head"><h2 id="skills-h">Skills</h2></div>
+    <section class="isle" id="skills" data-isle="skills" data-name="The Armory" data-kicker="Skills" aria-labelledby="skills-h">
+      <p class="lore">What the ship carries.</p>
+      <h2 id="skills-h">Skills</h2>
       <div class="skills">
-        <div><h3>Backend</h3><p>Python, FastAPI, SQLAlchemy, PostgreSQL, TimescaleDB, Redis, MQTT</p></div>
-        <div><h3>Cloud</h3><p>AWS (ECS, RDS, S3, Lambda, DynamoDB), Terraform, Docker, Linux</p></div>
-        <div><h3>Robots</h3><p>ROS 2, C++</p></div>
-        <div><h3>Frontend</h3><p>React, TypeScript, Flutter</p></div>
+        <div><h4>Backend</h4><p>Python, FastAPI, SQLAlchemy, PostgreSQL, TimescaleDB, Redis, MQTT</p></div>
+        <div><h4>Cloud</h4><p>AWS (ECS, RDS, S3, Lambda, DynamoDB), Terraform, Docker, Linux</p></div>
+        <div><h4>Robots</h4><p>ROS 2, C++</p></div>
+        <div><h4>Frontend</h4><p>React, TypeScript, Flutter</p></div>
       </div>
     </section>
 
-    <section id="life" aria-labelledby="life-h">
-      <div class="head"><h2 id="life-h">Off the clock</h2></div>
-      <div class="life">
-        <p>Most of what I like outside work takes practice and a bit of patience.</p>
-        <ul class="tags">
-          <li>Badminton</li>
-          <li>Gym</li>
-          <li>Chess</li>
-          <li>Hiking <small>Kedarnath, my first trek</small></li>
-          <li>Guitar <small>learning</small></li>
-          <li>Reading</li>
-          <li>Weekend rides</li>
-        </ul>
-      </div>
+    <section class="isle" id="life" data-isle="life" data-name="Shore Leave" data-kicker="Off the clock" aria-labelledby="life-h">
+      <p class="lore">Where the captain goes when the sails are down.</p>
+      <h2 id="life-h">Off the clock</h2>
+      <p>Most of what I like outside work takes practice and a bit of patience.</p>
+      <ul class="tags">
+        <li>Badminton</li>
+        <li>Gym</li>
+        <li>Chess</li>
+        <li>Hiking <small>Kedarnath, my first trek</small></li>
+        <li>Guitar <small>learning</small></li>
+        <li>Reading</li>
+        <li>Weekend rides</li>
+      </ul>
     </section>
 
-    <section class="contact" id="contact" aria-labelledby="contact-h">
-      <div class="box">
-        <div>
-          <h2 id="contact-h">Say hello</h2>
-          <p class="email">vbarman116@gmail.com</p>
-        </div>
-        <ul class="links flush">
-          <li><button class="btn primary copy" type="button" data-copy="vbarman116@gmail.com"><span>Copy email</span></button></li>
-          <li><a class="btn" href="https://www.linkedin.com/in/barmanjii88">LinkedIn</a></li>
-        </ul>
-      </div>
+    <section class="isle" id="contact" data-isle="contact" data-name="X Marks Cay" data-kicker="Say hello" aria-labelledby="contact-h">
+      <p class="lore">You found the treasure. It's a conversation.</p>
+      <h2 id="contact-h">Say hello</h2>
+      <p class="email">vbarman116@gmail.com</p>
+      <ul class="links">
+        <li><button class="btn primary copy" type="button" data-copy="vbarman116@gmail.com"><span>Copy email</span></button></li>
+        <li><a class="btn" href="https://www.linkedin.com/in/barmanjii88">LinkedIn</a></li>
+        <li><a class="btn" href="https://github.com/Barmanjii">GitHub</a></li>
+      </ul>
     </section>
+  </main>
 
-    <footer>Vijay Barman · Pune, India</footer>
-  </div>
-</main>
+  <footer class="log-foot">Vijay Barman · Pune, India · <a href="index.html">Sail the sea version</a></footer>
+</div>
 
-<script>
-  document.querySelectorAll('.copy').forEach(function (b) {
-    b.addEventListener('click', function () {
-      var label = b.querySelector('span');
-      var done = function () { label.textContent = 'Copied'; setTimeout(function () { label.textContent = 'Copy email'; }, 1600); };
-      var text = b.getAttribute('data-copy');
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(text).then(done, function () { label.textContent = text; });
-      } else { label.textContent = text; }
-    });
-  });
-</script>
+<script src="assets/voyage.js"></script>
 </body>
 </html>
