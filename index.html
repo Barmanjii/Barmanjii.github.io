@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Vijay Barman, Backend Engineer</title>
-<meta name="description" content="Backend engineer in Pune. I build the software behind robot fleets, from the robot to the cloud to the operator's screen. Sail the sea to see my work.">
-<meta property="og:title" content="Vijay Barman, Backend Engineer">
-<meta property="og:description" content="Software for robot fleets: Python, FastAPI, PostgreSQL, AWS, Terraform, ROS 2. My portfolio is a sea: sail to each island to see the work.">
+<title>Vijay Barman, Software Engineer</title>
+<meta name="description" content="I build whole products for robots that work in the real world. Sail the sea to see my work.">
+<meta property="og:title" content="Vijay Barman, Software Engineer">
+<meta property="og:description" content="Whole products for robots: Python, FastAPI, PostgreSQL, AWS, Terraform, ROS 2. My portfolio is a sea: sail to each island to see the work.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://barmanjii.github.io/">
 <meta property="og:image" content="https://barmanjii.github.io/assets/og-card.png">
@@ -74,7 +74,7 @@
       <svg class="plate-flag" aria-hidden="true"><use href="#roger" data-logo/></svg>
       <div>
         <p class="plate-name">Vijay Barman</p>
-        <p class="plate-sub">Backend engineer · robot fleets</p>
+        <p class="plate-sub">Software engineer · robotics</p>
       </div>
       <div class="found" aria-live="polite"><span id="found-n">0</span>/<span id="found-of">12</span> <span data-gym="stations">islands</span><i><b id="found-bar"></b></i></div>
     </div>
@@ -94,6 +94,15 @@
     </button>
     <button class="land" type="button" id="land" hidden aria-keyshortcuts="E"><span><span data-gym="Train at">Land on</span> <b id="land-name"></b></span><kbd>E</kbd></button>
     <p class="hint" id="hint"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd><span data-gym=" or arrows to walk. Click the floor to set a course."> or arrows to sail. Click the sea to set a course.</span></p>
+  </div>
+
+  <div class="arrive" id="arrive" role="status" aria-live="polite" hidden>
+    <p class="arrive-kick" id="arrive-kick"></p>
+    <p class="arrive-title" id="arrive-title"></p>
+    <p class="arrive-line" id="arrive-line"></p>
+    <ol class="arrive-cues" id="arrive-cues"></ol>
+    <div class="arrive-foot"><span class="arrive-status" id="arrive-status"></span><button class="btn primary" type="button" id="arrive-go">See what I did here</button></div>
+    <i class="arrive-bar" aria-hidden="true"><b id="arrive-bar"></b></i>
   </div>
 
   <aside class="panel" id="panel" role="dialog" aria-modal="false" aria-labelledby="panel-title" hidden>
@@ -122,7 +131,7 @@
 
   <div class="intro" id="intro" role="dialog" aria-modal="true" aria-labelledby="intro-h" hidden>
     <div class="gate" id="gate" hidden>
-      <p class="kicker">Vijay Barman · Backend engineer · Pune</p>
+      <p class="kicker">Vijay Barman · Software engineer · Robotics</p>
       <h1 id="gate-h">How do you want to look around?</h1>
       <p class="gate-sub">Same portfolio, three ways in. You can switch any time with the Mode button.</p>
       <div class="modes">
@@ -137,13 +146,13 @@
         <div class="poster-pic"><svg aria-hidden="true"><use href="#roger" data-logo/></svg></div>
         <p class="poster-name">Vijay Barman</p>
         <p class="poster-epithet"><span data-gym="Trains at">Captain of</span> <i>The Uptime</i></p>
-        <p class="poster-for"><small data-gym="Training for">Wanted for</small>backends that keep robot fleets online</p>
-        <p class="poster-foot"><span>Pune</span><span data-gym="Open 24/7">At sea since 2022</span></p>
+        <p class="poster-for"><small data-gym="Training for">Wanted for</small>software that keeps robots working</p>
+        <p class="poster-foot"><span data-gym="4 members">Crew of 4</span><span data-gym="Open 24/7">At sea since 2022</span></p>
       </figure>
       <div class="intro-copy">
-        <p class="kicker">Backend engineer · robot fleets · Pune</p>
+        <p class="kicker">Software engineer · Robotics</p>
         <h1 id="intro-h" data-gym="This portfolio is a gym.">Ahoy. This portfolio is a sea.</h1>
-        <p>I'm Vijay. I build the software behind robot fleets, from the robot to the cloud to the operator's screen. <span data-gym="Every station on this floor is one piece of my work.">Every island out there is one piece of my work.</span></p>
+        <p>I'm Vijay. I build whole products for robots that work in the real world. <span data-gym="Every station on this floor is one piece of my work.">Every island out there is one piece of my work.</span></p>
         <ul class="keys">
           <li><span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or arrows</span><span data-gym="walk">steer</span></li>
           <li><span data-gym="Click or tap the floor">Click or tap the sea</span>set a course</li>
@@ -196,17 +205,17 @@
   </header>
 
   <main>
-    <section class="isle" id="home" data-isle="home" data-name="Port Pune" data-kicker="Home port" data-gym-kicker="Check in" aria-labelledby="home-h">
+    <section class="isle" id="home" data-isle="home" data-name="Home Port" data-kicker="Start here" data-gym-kicker="Check in" aria-labelledby="home-h">
       <p class="lore">Every voyage starts here.</p>
-      <p class="eyebrow">Vijay Barman · Backend Engineer at Peppermint Robotics · Pune</p>
-      <h2 id="home-h" class="big">Software for robot fleets, from the robot to the screen.</h2>
-      <p>I build backends that keep working in messy places: sites with no internet, more than one cloud region, robots out in the field.</p>
-      <p class="muted">Python and AWS first. I design for operators, and I use AI coding agents to move fast, with guardrails I helped write.</p>
-      <ol class="route" aria-label="The route I work across, from the robot to the operator's screen">
+      <p class="eyebrow">Vijay Barman · Software engineer · Robotics</p>
+      <h2 id="home-h" class="big">I build whole products for robots that work in the real world.</h2>
+      <p>Mostly mobile robots, the kind that clean floors or carry things around a building. I work on every part: the code on the robot, the services on site and in the cloud, and the apps people use to run them.</p>
+      <p class="muted">Python and AWS first. It all has to keep working in messy places: sites with no internet, data in more than one region, robots out in the field. I use AI coding agents every day, inside guardrails I helped write.</p>
+      <ol class="route" aria-label="The parts of the product I work on">
         <li><b>Robot</b><span>ROS 2 · C++</span></li>
         <li><b>Site</b><span>Docker · MQTT · mTLS</span></li>
         <li><b>Cloud</b><span>FastAPI · AWS · Terraform</span></li>
-        <li><b>Operator</b><span>React · Flutter</span></li>
+        <li><b>Apps</b><span>React · Flutter</span></li>
       </ol>
       <ul class="links">
         <li><a class="btn primary" href="Vijay_Barman_Resume.pdf">Resume (PDF)</a></li>
@@ -324,7 +333,7 @@
     </section>
 
     <section class="isle" id="contact" data-isle="contact" data-name="X Marks Cay" data-kicker="Say hello" aria-labelledby="contact-h">
-      <p class="lore">You found the treasure. It's a conversation.</p>
+      <p class="lore">The last island. Say hello.</p>
       <h2 id="contact-h">Say hello</h2>
       <p class="email">vbarman116@gmail.com</p>
       <ul class="links">
@@ -335,7 +344,7 @@
     </section>
   </main>
 
-  <footer class="log-foot">Vijay Barman · Pune, India · <a href="index.html?mode=choose"><span class="t-sea">Sail the sea version</span><span class="t-min">Try the game version</span></a></footer>
+  <footer class="log-foot">Vijay Barman · <a href="index.html?mode=choose"><span class="t-sea">Sail the sea version</span><span class="t-min">Try the game version</span></a></footer>
 </div>
 
 <script src="assets/gym.js"></script>

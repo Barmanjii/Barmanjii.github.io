@@ -314,8 +314,8 @@
         palm(ctx, -134, 22, 0.9, 6); palm(ctx, 132, 40, 0.85, -6); bush(ctx, 0, 54, 1); bush(ctx, -118, -30, 0.9);
       },
       fx: function (ctx, is, t) {
-        flag(ctx, -58, -136, 20, 13, t, '#f29b38'); label(ctx, 'IN', -48, -129.5, 8, '#2b2117');
-        flag(ctx, 62, -114, 20, 13, t + 1, '#3a73c4'); label(ctx, 'US', 72, -107.5, 8, '#fff');
+        flag(ctx, -58, -136, 20, 13, t, '#f29b38'); label(ctx, 'A', -48, -129.5, 8, '#2b2117');
+        flag(ctx, 62, -114, 20, 13, t + 1, '#3a73c4'); label(ctx, 'B', 72, -107.5, 8, '#fff');
         cloud(ctx, -60 + Math.sin(t * 0.5) * 10, -168, 0.9, false, 0.95);
         cloud(ctx, 66 + Math.sin(t * 0.5 + 2) * 10, -150, 0.8, false, 0.95);
       }
@@ -939,7 +939,7 @@
       for (a = 0; a <= 14; a++) { th = a / 14 * TAU; var p = pj(cx, Math.cos(th) * r, cz + Math.sin(th) * r); if (a) c.lineTo(p[0], p[1]); else c.moveTo(p[0], p[1]); }
       c.strokeStyle = OL; c.lineWidth = 2.8 * LWK; c.stroke(); c.strokeStyle = '#a06a3a'; c.lineWidth = 1.4 * LWK; c.stroke();
     };
-    var hero = function () { var p = pj(-50, 0, z1); drawCrew(c, crew, p[0], p[1], K * 0.78, t, pose, PJ.ch >= 0 ? 1 : -1); };
+    var hero = function () { if (!crew) return; var p = pj(-50, 0, z1); drawCrew(c, crew, p[0], p[1], K * 0.78, t, pose, PJ.ch >= 0 ? 1 : -1); };
     if (PJ.sh > 0) { hero(); wheel(); } else { wheel(); hero(); }
   }
   function drawMast(c, t, m, s, rel, sp) {
@@ -1012,6 +1012,10 @@
   // Original characters. Feet at the origin, facing right, about 40 units tall.
   var CREW = { vijay: 'Vijay', bolt: 'Bolt', mira: 'Mira', pip: 'Pip' };
   var STEP = 0, WALK = false, OUTFIT = 'sea';   // walk cycle phase, and which clothes the crew wear
+  // Exercise poses: EXPH is where in the rep the crew is (0 to 1), BEND bends the knees, SPREAD opens the legs.
+  var EXPH = 0.5, BEND = 0, SPREAD = 0;
+  var SPD = { squat: 4.4, deadlift: 4, press: 4.4, pulldown: 4.4, jacks: 8, drink: 2, swing: 4.2 };
+  var BARS = { squat: 1, deadlift: 1, press: 1, pulldown: 1 };
   function limb(c, pts, col, w) {
     c.beginPath(); c.moveTo(pts[0][0], pts[0][1]);
     for (var i = 1; i < pts.length; i++) c.lineTo(pts[i][0], pts[i][1]);
@@ -1031,6 +1035,20 @@
       pts = [[sx, -19], [ex, ey], [ex + Math.sin(a) * 6.4, ey + Math.cos(a) * 6.4]]; bell = true;
     }
     else if (pose === 'walk') { var sw = Math.sin(STEP) * (front ? 1 : -1) * 2.6; pts = [[sx, -19], [sx + 0.8 + sw * 0.6, -14], [sx + 1.2 + sw * 1.4, -10]]; }
+    else if (pose === 'run') { var sr = Math.sin(STEP) * (front ? 1 : -1) * 3.4; pts = [[sx, -19], [sx + sr * 0.7, -14.5], [sx + sr * 0.7 + 3.4, -15.5]]; }
+    else if (pose === 'circles') { var ca = (reduceMotion ? 0.5 : t * 6) + (front ? 0 : Math.PI); pts = [[sx, -19], [sx + Math.cos(ca) * 4.6, -19 + Math.sin(ca) * 4.6], [sx + Math.cos(ca) * 9, -19 + Math.sin(ca) * 9]]; }
+    else if (pose === 'squat') pts = [[sx, -19], [sx - 3.2, -15], [sx + (front ? 2 : -1.5), -21.5]];
+    else if (pose === 'deadlift') pts = [[sx, -19], [sx + 1, -14], [sx + 1.4, -9.2]];
+    else if (pose === 'press') { var hy = -21 - EXPH * 15; pts = [[sx, -19], [sx + 3.6 - EXPH * 2, (-19 + hy) / 2 + 2.5 * (1 - EXPH)], [sx + 1.2, hy]]; }
+    else if (pose === 'pulldown') { var py = -36 + EXPH * 12; pts = [[sx, -19], [sx + 1.4 + EXPH * 2.4, (-19 + py) / 2 + 2 * EXPH], [sx + 1.2, py]]; }
+    else if (pose === 'reach') pts = [[sx, -19], [sx + 0.4, -26], [sx + 0.8, -33]];
+    else if (pose === 'jacks') { var th = 1.3 - EXPH * 2.9, jx = Math.cos(th) * (front ? 1 : -1); pts = [[sx, -19], [sx + jx * 4.5, -19 + Math.sin(th) * 4.5], [sx + jx * 9, -19 + Math.sin(th) * 9]]; }
+    else if (pose === 'swing') {
+      var sa = -2.5 + EXPH * 3.2;
+      pts = front ? [[sx, -19], [sx + Math.cos(sa) * 4.6, -19 + Math.sin(sa) * 4.6], [sx + Math.cos(sa) * 9, -19 + Math.sin(sa) * 9]] : [[sx, -19], [sx + 4, -21], [sx + 7.5, -23]];
+    }
+    else if (pose === 'punch') { var ex = reduceMotion ? 0 : Math.max(0, Math.sin(t * 7) * (front ? 1 : -1)); pts = [[sx, -19], [sx + 1.6 + ex * 3.4, -16.5 - ex * 2], [sx + 4 + ex * 6.5, -22.5 + ex * 0.5]]; }
+    else if (pose === 'drink' && front) pts = [[sx, -19], [sx + 3.8, -14 - EXPH * 3], [sx + 2.4 + EXPH * 1.4, -12 - EXPH * 12]];
     else pts = [[sx, -19], [sx + 2.2, -14], [sx + 3, -10]];
     pts = pts.map(function (p) { return [p[0], p[1] + dy]; });
     limb(c, pts, col, 3.2);
@@ -1040,9 +1058,35 @@
       rect(c, e[0] - 5.6, e[1] - 2.9, 2.4, 5.8, 0.8); fs(c, '#2b2117', 0.7);
       rect(c, e[0] + 3.2, e[1] - 2.9, 2.4, 5.8, 0.8); fs(c, '#2b2117', 0.7);
     }
+    if (front && BARS[pose]) {
+      // a barbell across both hands, with a cable up to the tower for a pulldown
+      var bx = 1;   // the bar sits across the body, not on one hand
+      if (pose === 'pulldown') {
+        limb(c, [[bx, e[1] - 1], [bx, -50]], '#c9c0ae', 0.8);
+        c.beginPath(); c.arc(bx, -51.5, 2.6, 0, TAU); fs(c, '#5c6670', 0.8);
+      }
+      c.beginPath(); c.rect(bx - 13, e[1] - 0.9, 26, 1.8); fs(c, '#c9c0ae', 0.7);
+      if (pose !== 'pulldown') { rect(c, bx - 12.5, e[1] - 4.6, 2.8, 9.2, 0.8); fs(c, '#c8372d', 0.8); rect(c, bx + 9.7, e[1] - 4.6, 2.8, 9.2, 0.8); fs(c, '#c8372d', 0.8); }
+    }
+    if (front && pose === 'swing') {
+      var rx = e[0] + Math.cos(sa) * 9, ry = e[1] + Math.sin(sa) * 9;
+      limb(c, [[e[0], e[1]], [e[0] + Math.cos(sa) * 5, e[1] + Math.sin(sa) * 5]], '#3a3f45', 0.9);
+      c.beginPath(); c.ellipse(rx, ry, 3.4, 4.6, sa + Math.PI / 2, 0, TAU); c.fillStyle = 'rgba(255,255,255,.55)'; c.fill(); c.strokeStyle = OL; c.lineWidth = 1 * LWK; c.stroke();
+    }
+    if (front && pose === 'drink') { rect(c, e[0] - 1.6, e[1] - 4.2, 3.4, 4.4, 0.6); fs(c, '#86d8f2', 0.8); }
     c.beginPath(); c.arc(e[0], e[1], 1.9, 0, TAU); fs(c, hand, 1);
   }
   function legs(c, col, boot) {
+    if (BEND || SPREAD) {
+      // knees forward in a squat (the body is lowered, the feet stay on the floor); feet apart in a jumping jack
+      var D = BEND * 5.5, fy = -2 - D, kx = 4.6 * BEND;
+      [[-2.4, -1], [2.4, 1]].forEach(function (L) {
+        var hx = L[0], fx = hx + L[1] * SPREAD * 3.6;
+        limb(c, [[hx, -9], [(hx + fx) / 2 + kx, (-9 + fy) / 2], [fx, fy]], col, 3.4);
+        rect(c, fx - 2.6, fy - 1, 5.4, 3, 1.2); fs(c, boot, 1);
+      });
+      return;
+    }
     var a = WALK ? Math.sin(STEP) * 2.6 : 0, l1 = WALK ? Math.max(0, Math.cos(STEP)) * 1.4 : 0, l2 = WALK ? Math.max(0, -Math.cos(STEP)) * 1.4 : 0;
     limb(c, [[-2.4, -9], [-2.8 + a, -2 - l1]], col, 3.4); limb(c, [[2.4, -9], [2.8 - a, -2 - l2]], col, 3.4);
     rect(c, -6 + a, -3 - l1, 5.4, 3, 1.2); fs(c, boot, 1); rect(c, 0.6 - a, -3 - l2, 5.4, 3, 1.2); fs(c, boot, 1);
@@ -1102,7 +1146,7 @@
       arm(c, t, pose, '#fff4dc', skin, true);
     },
     pip: function (c, t, pose) {
-      var flap = (pose === 'wave' || pose === 'lift') && !reduceMotion ? Math.sin(t * 12) * 0.6 : 0;
+      var flap = pose !== 'idle' && pose !== 'walk' && pose !== 'helm' && !reduceMotion ? Math.sin(t * 12) * 0.6 : 0;
       c.beginPath(); c.moveTo(-3, -10); c.lineTo(-11, -1); c.lineTo(-7.5, 0.5); c.lineTo(-1, -8); c.closePath(); fs(c, '#3a73c4', 1.2);
       c.beginPath(); c.moveTo(-2.5, -9); c.lineTo(-8, 1.5); c.lineTo(-4.5, 1.8); c.lineTo(0, -8); c.closePath(); fs(c, '#c8372d', 1.2);
       limb(c, [[-1, -6], [-1.5, -1]], '#f29b38', 1.2); limb(c, [[2, -6], [2.5, -1]], '#f29b38', 1.2);
@@ -1158,14 +1202,21 @@
   };
   // step is the walk cycle phase; outfit picks sea or gym clothes (default: the current world's).
   function drawCrew(c, id, x, y, s, t, pose, dir, step, outfit) {
-    var pW = WALK, pS = STEP, pO = OUTFIT;
-    WALK = pose === 'walk'; STEP = step || 0; if (outfit) OUTFIT = outfit;
+    var pW = WALK, pS = STEP, pO = OUTFIT, pE = EXPH, pB = BEND, pSp = SPREAD, run = pose === 'run';
+    WALK = pose === 'walk' || run; STEP = run ? (reduceMotion ? 0 : t * 15) : (step || 0); if (outfit) OUTFIT = outfit;
+    EXPH = reduceMotion ? 0.5 : (Math.sin(t * (SPD[pose] || 4)) + 1) / 2;
+    var legged = id !== 'pip' && id !== 'bolt';   // Bolt rolls and Pip hops, so no knees to bend
+    BEND = !legged ? 0 : pose === 'squat' ? EXPH : pose === 'deadlift' ? EXPH * 0.8 : 0;
+    SPREAD = pose === 'jacks' && legged ? EXPH : 0;
     c.save(); c.translate(x, y); c.scale(s * dir, s);
-    if (WALK) c.translate(0, id === 'pip' ? -Math.abs(Math.sin(STEP)) * 3.2 : -Math.abs(Math.cos(STEP)) * 0.8);
+    if (WALK) c.translate(0, id === 'pip' ? -Math.abs(Math.sin(STEP)) * 3.2 : -Math.abs(Math.cos(STEP)) * (run ? 1.6 : 0.8));
+    if (BEND) c.translate(0, BEND * 5.5);
+    if (pose === 'jacks') c.translate(0, -EXPH * 2.2);
+    if (pose === 'reach' && !reduceMotion) c.rotate(Math.sin(t * 1.6) * 0.13);
     c.lineJoin = 'round'; c.lineCap = 'round';
     ((OUTFIT === 'gym' && GYM_DRAW[id]) || CREW_DRAW[id] || CREW_DRAW.vijay)(c, t, pose);
     c.restore();
-    WALK = pW; STEP = pS; OUTFIT = pO;
+    WALK = pW; STEP = pS; OUTFIT = pO; EXPH = pE; BEND = pB; SPREAD = pSp;
   }
 
   /* ------------------------------------------------------------ pixel mode */
@@ -1335,36 +1386,12 @@
     }
     ctx.restore();
   }
-  // A manga panel flash with a sound effect word, when you find a place for the first time.
-  var impact = null;
-  function drawImpact(t) {
-    if (!impact) return;
-    var a = (t - impact.t0) / 1.05;
-    if (a >= 1 || a < 0) { impact = null; return; }
-    var pop = a < 0.14 ? a / 0.14 : 1, fade = a > 0.72 ? 1 - (a - 0.72) / 0.28 : 1, narrow = W <= 760;
-    var cx = narrow ? W / 2 : (W - Math.min(470, W)) / 2, cy = narrow ? H * 0.12 : H * 0.42;
-    var m = Math.min(narrow ? W : W - 470, H), R = Math.hypot(W, H), r = rng(impact.seed + Math.floor(a * 8)), i;
-    ctx.save(); ctx.globalAlpha = fade;
-    ctx.fillStyle = '#141016';
-    for (i = 0; i < 80; i++) {
-      var ang = r() * TAU, inner = (0.22 + r() * 0.16) * m * (1.15 - 0.15 * pop), w = 1.5 + r() * 6;
-      var ca = Math.cos(ang), sa = Math.sin(ang), x0 = cx + ca * R, y0 = cy + sa * R, x1 = cx + ca * inner, y1 = cy + sa * inner;
-      ctx.beginPath(); ctx.moveTo(x0 - sa * w, y0 + ca * w); ctx.lineTo(x0 + sa * w, y0 - ca * w); ctx.lineTo(x1, y1); ctx.closePath(); ctx.fill();
-    }
-    var size = Math.min((narrow ? W : W - 470) * 0.14, 118) * (0.55 + 0.45 * pop + 0.12 * Math.sin(pop * Math.PI));
-    var shake = a < 0.3 ? (r() - 0.5) * 9 * (1 - a / 0.3) : 0;
-    ctx.translate(cx + shake, cy + shake * 0.6); ctx.rotate(-0.09);
-    ctx.font = '400 ' + size.toFixed(1) + 'px "Dela Gothic One", "Arial Black", sans-serif';
-    ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
-    ctx.lineWidth = size * 0.2; ctx.strokeStyle = '#141016'; ctx.strokeText(impact.word, 0, 0);
-    ctx.fillStyle = G.theme === '#f26b1d' ? '#f26b1d' : '#e8574a'; ctx.fillText(impact.word, size * 0.06, size * 0.06);
-    ctx.fillStyle = '#fff'; ctx.fillText(impact.word, 0, 0);
-    ctx.restore();
-  }
 
   /* ---------------------------------------------------------------- state */
   var canvas = doc.getElementById('sea'), mainCtx = canvas.getContext('2d', { alpha: false }), ctx = mainCtx;
   var W = 0, H = 0, DPR = 1, zoom = 1, quality = 1;
+  var zoomBase = 1, zoomMul = 1, zoomTo = 1;   // the camera zooms in when you arrive somewhere
+  var arrival = null, walker = null;            // the arrival scene, and the crew member who goes ashore
   var ship = { x: 1420, y: 1580, h: -0.5, v: 0, vx: 0, vy: 0, turn: 0, heel: 0, brace: 0, wheel: 0, step: 0, dir: 1, wake: [], route: [] };
   var cam = { x: ship.x, y: ship.y };
   var auto = null;                  // autopilot target {x, y, isle, fast}
@@ -1396,6 +1423,9 @@
     hint: doc.getElementById('hint'), toast: doc.getElementById('toast'),
     crewBtn: doc.getElementById('open-crew'), crewBadge: doc.getElementById('crew-badge'),
     styleBtn: doc.getElementById('toggle-style'), styleLabel: doc.getElementById('style-label'),
+    arrive: doc.getElementById('arrive'), arriveKick: doc.getElementById('arrive-kick'), arriveTitle: doc.getElementById('arrive-title'),
+    arriveLine: doc.getElementById('arrive-line'), arriveCues: doc.getElementById('arrive-cues'), arriveStatus: doc.getElementById('arrive-status'),
+    arriveBar: doc.getElementById('arrive-bar'), arriveGo: doc.getElementById('arrive-go'),
     modeBtn: doc.getElementById('open-mode'), gate: doc.getElementById('gate'), introCard: doc.querySelector('.intro-card'), changeMode: doc.getElementById('change-mode')
   };
   el.foundOf.textContent = TOUR.length;
@@ -1441,11 +1471,12 @@
     if (anime) base = Math.min(base, 1.5);   // the ink pass reads the whole frame every tick
     DPR = base > 1 ? Math.max(1, base * quality) : base;
     canvas.width = Math.round(W * DPR); canvas.height = Math.round(H * DPR);
-    zoom = clamp(Math.min(W / 1300, H / 820), 0.52, 1.05) * (G && G.zoom || 1);   // the gym is seen from closer than the sea
+    zoomBase = clamp(Math.min(W / 1300, H / 820), 0.52, 1.05) * (G && G.zoom || 1);   // the gym is seen from closer than the sea
+    zoom = zoomBase * zoomMul;
     vgGrad = null;
     var s;
-    if (pixel) { setupPixel(); s = zoom * DPR / PXD; }
-    else s = Math.max(1, Math.min(2, DPR) * zoom * 1.05);
+    if (pixel) { setupPixel(); s = zoomBase * DPR / PXD; }
+    else s = Math.max(1, Math.min(2, DPR) * zoomBase * 1.05);
     // pixel sprites must match the buffer exactly; painted ones only need repainting on a big change
     if (force || !lastScale || (pixel ? Math.abs(s - lastScale) > 1e-6 : Math.abs(s - lastScale) / lastScale > 0.2)) { spriteScale = s; lastScale = s; paintAll(); }
   }
@@ -1460,7 +1491,6 @@
     LWK = pixel ? 1.7 : anime ? 1.9 : 1;
     html.classList.toggle('pixel', pixel); html.classList.toggle('anime', anime);
     if (anime) setupInk();
-    impact = null;
     var nx = nextStyle();
     el.styleLabel.textContent = STYLE_NAME[nx];
     el.styleBtn.setAttribute('aria-label', 'Switch to ' + STYLE_NAME[nx].toLowerCase() + ' (P)');
@@ -1534,6 +1564,7 @@
     });
   }
   function openCrew() {
+    if (mode === 'arrive') cancelArrival();
     if (mode === 'panel') closePanel();
     if (mode === 'chart') closeChart(true);
     mode = 'intro'; keys = {}; auto = null;
@@ -1544,6 +1575,7 @@
   }
   // The mode picker: sea, gym, or the plain page. It sits in the intro dialog, in place of the intro card.
   function showGate() {
+    if (mode === 'arrive') cancelArrival();
     if (mode === 'panel') closePanel();
     if (mode === 'chart') closeChart(true);
     mode = 'intro'; keys = {}; auto = null;
@@ -1577,6 +1609,12 @@
       if (k && !inField) startSailing();   // arrows on a radio button pick an option instead
       else return;
     }
+    if (mode === 'arrive') {
+      var onBtn = e.target && e.target.closest && e.target.closest('button, a'); if (onBtn === el.arriveGo) onBtn = null;
+      if (e.code === 'Escape') { cancelArrival(); e.preventDefault(); return; }
+      if (e.code === 'KeyE' || ((e.code === 'Enter' || e.code === 'Space') && !onBtn)) { finishArrival(); e.preventDefault(); return; }
+      if (k) cancelArrival(); else return;   // steering away calls the visit off
+    }
     if (e.code === 'Escape') {
       if (mode === 'chart') { closeChart(); e.preventDefault(); }
       else if (mode === 'panel') { closePanel(); e.preventDefault(); }
@@ -1588,7 +1626,7 @@
     if (k) { keys[k] = 1; e.preventDefault(); return; }
     var onButton = e.target && e.target.closest && e.target.closest('button, a, input');
     if (e.code === 'KeyE' || ((e.code === 'Enter' || e.code === 'Space') && !onButton)) {
-      var n = nearIsle(); if (n) { openIsle(n.id); e.preventDefault(); }
+      var n = nearIsle(); if (n) { startArrival(n.id); e.preventDefault(); }
     }
   });
   addEventListener('keyup', function (e) { var k = KEYMAP[e.code]; if (k) keys[k] = 0; });
@@ -1598,6 +1636,7 @@
   function toWorld(cx, cy) { return { x: (cx - W / 2) / zoom + cam.x, y: (cy - H / 2) / zoom + cam.y }; }
   canvas.addEventListener('pointerdown', function (e) {
     if (mode === 'intro') return;
+    if (mode === 'arrive') { finishArrival(); return; }
     if (mode === 'panel') { closePanel(); }
     if (mode !== 'sail') return;
     var p = toWorld(e.clientX, e.clientY), is = hitIsle(p.x, p.y);
@@ -1632,10 +1671,57 @@
     try { sessionStorage.setItem('uptime.sailing', '1'); } catch (e) { }
     canvas.focus && canvas.focus();
   }
+  // Arriving: the camera zooms in, at sea one of the crew goes ashore, in the gym the lifter does the station's exercise.
+  // A card says where you are (and, in the gym, how to do the exercise). Then the panel opens with the work.
+  function sharpen(is) {
+    if (pixel) return;   // pixel sprites must match the small buffer
+    var s0 = spriteScale; spriteScale = Math.min(5, s0 * Math.max(zoomTo, 1.2)); paintIsle(is); spriteScale = s0;
+  }
+  function startArrival(id) {
+    var is = byId[id]; if (!is) return;
+    if (reduceMotion || !G.arrival) { openIsle(id); return; }
+    if (mode === 'chart') closeChart(true);
+    var first = !visited[id], a = G.arrival(is);
+    mode = 'arrive'; auto = null; keys = {};
+    arrival = { id: id, t0: T, dur: G.arriveDur[first ? 0 : 1], reps: a.reps || 0, status: a.status };
+    zoomTo = W > 760 ? G.arriveZoom : G.arriveZoom * 0.9; sharpen(is);
+    if (G.ashore) {
+      var th = relTh(is, ship.x, ship.y), r = edge(is, th) * 0.4;
+      walker = { is: is, fx: ship.x, fy: ship.y, tx: is.x + Math.cos(th) * r, ty: is.y + Math.sin(th) * r * SQ, t0: T, dur: 1.6 };
+    }
+    el.arriveKick.textContent = a.kick; el.arriveTitle.textContent = a.title;
+    el.arriveLine.textContent = a.line || ''; el.arriveLine.hidden = !a.line;
+    el.arriveCues.innerHTML = '';
+    (a.cues || []).forEach(function (q) { var li = doc.createElement('li'); li.textContent = q; el.arriveCues.appendChild(li); });
+    el.arriveCues.hidden = !(a.cues && a.cues.length);
+    el.arriveBar.style.width = '0%';
+    arriveTick();
+    el.arrive.hidden = false; el.land.hidden = true; lastNear = null; html.classList.add('arriving');
+    setTimeout(function () { if (mode === 'arrive') el.arriveGo.focus({ preventScroll: true }); }, 40);
+  }
+  function arriveTick() {
+    if (!arrival) return;
+    var p = clamp((T - arrival.t0) / arrival.dur, 0, 1);
+    el.arriveBar.style.width = (p * 100).toFixed(1) + '%';
+    el.arriveStatus.textContent = arrival.reps ? arrival.status.replace('{n}', Math.min(arrival.reps, 1 + Math.floor(p * arrival.reps))).replace('{of}', arrival.reps)
+      : arrival.status.split('|')[p < 0.55 ? 0 : 1];
+  }
+  function finishArrival() {
+    if (mode !== 'arrive' || !arrival) return;
+    var id = arrival.id; el.arrive.hidden = true; arrival = null; html.classList.remove('arriving');
+    openIsle(id);
+  }
+  function cancelArrival() {
+    if (mode !== 'arrive') return;
+    el.arrive.hidden = true; arrival = null; walker = null; zoomTo = 1; mode = 'sail'; html.classList.remove('arriving');
+  }
   var lastFocus = null;
   function openIsle(id) {
     var is = byId[id]; if (!is) return;
     if (mode === 'chart') closeChart(true);
+    if (mode === 'arrive') { el.arrive.hidden = true; arrival = null; html.classList.remove('arriving'); }
+    zoomTo = G.panelZoom ? (W > 760 ? G.panelZoom : G.panelZoom * 0.9) : 1;
+    if (zoomTo > 1) sharpen(is);
     if (mode === 'intro') { el.intro.hidden = true; }
     mode = 'panel'; openId = id; auto = null; keys = {};
     lastFocus = doc.activeElement;
@@ -1661,7 +1747,6 @@
     try { history.replaceState(null, '', '#' + id); } catch (e) { }
     if (first) {
       burst(is);
-      if (anime && !reduceMotion) impact = { t0: T, seed: (is.seed || 7) * 13 + 1, word: G.text.sfx || 'FOUND!' };
       var n = Object.keys(visited).length;
       if (n === ISLES.length) toast(G.text.complete);
       else toast(G.text.found + ': ' + is.name + ' (' + n + ' of ' + ISLES.length + ')');
@@ -1669,7 +1754,7 @@
   }
   function closePanel() {
     if (mode !== 'panel') return;
-    el.panel.hidden = true; mode = 'sail'; openId = null;
+    el.panel.hidden = true; mode = 'sail'; openId = null; walker = null; zoomTo = 1;
     try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { }
     if (lastFocus && lastFocus.focus && lastFocus !== doc.body) lastFocus.focus({ preventScroll: true });
   }
@@ -1697,9 +1782,11 @@
   el.panelNext.addEventListener('click', function () {
     var nx = nextIsle() || byId.home; closePanel(); sailTo(nx.id);
   });
-  el.land.addEventListener('click', function () { var n = nearIsle(); if (n) openIsle(n.id); });
+  el.land.addEventListener('click', function () { var n = nearIsle(); if (n) startArrival(n.id); });
+  el.arriveGo.addEventListener('click', finishArrival);
   el.compass.addEventListener('click', function () {
     if (mode === 'intro') startSailing();
+    if (mode === 'arrive') cancelArrival();
     if (mode === 'panel') closePanel();
     var nx = nextIsle() || byId.home; sailTo(nx.id);
   });
@@ -1751,6 +1838,7 @@
   }
   function openChart() {
     if (mode === 'intro') startSailing();
+    if (mode === 'arrive') cancelArrival();
     if (mode === 'panel') closePanel();
     if (!chartSvg) buildChart();
     ISLES.forEach(function (is) {
@@ -1777,6 +1865,9 @@
   // The ship sails like a ship: it has a heading and a speed, turns at a limited rate (faster when moving),
   // gathers way slowly, coasts when left alone, heels into turns and with the wind, and makes less way into the wind.
   function update(dt) {
+    zoomMul += (zoomTo - zoomMul) * (reduceMotion ? 1 : 1 - Math.exp(-dt * 2.4));
+    zoom = zoomBase * zoomMul;
+    if (mode === 'arrive' && arrival && T - arrival.t0 > arrival.dur) finishArrival();
     var ix = (keys.r ? 1 : 0) - (keys.l ? 1 : 0), iy = (keys.d ? 1 : 0) - (keys.u ? 1 : 0);
     var steering = mode === 'sail', want = null, thr = 0, top = G.maxv, fast = false;
     if (steering && (ix || iy)) { want = Math.atan2(iy, ix); thr = 1; auto = null; dropHint(); }
@@ -1787,7 +1878,7 @@
       if (T - auto.born > 30) auto = null;
       else if ((!auto.isle && d < 36) || near) {
         var arrived = auto.isle; auto = null;
-        if (arrived) openIsle(arrived);
+        if (arrived) startArrival(arrived);
       } else {
         var tx = dx / d, ty = dy / d;
         // steer round islands that are in the way
@@ -1826,6 +1917,12 @@
 
     // camera: lead the ship a little, and slide over when a panel covers part of the screen
     var ox = 0, oy = 0, fx = ship.x, fy = ship.y - G.camLift;
+    if (mode === 'arrive' && arrival && byId[arrival.id]) {
+      // frame the place and whoever is busy there, above the card
+      var ai = byId[arrival.id], wgt = G.ashore ? 0.7 : 0.4;
+      fx = ai.x * wgt + ship.x * (1 - wgt); fy = (ai.y - ai.h - ai.tall * 0.25) * wgt + (ship.y - G.camLift) * (1 - wgt);
+      oy = (W > 760 ? H * 0.06 : H * 0.16) / zoom;
+    }
     if (mode === 'panel' && byId[openId]) {
       var oi = byId[openId]; fx = (oi.x + ship.x) / 2; fy = (oi.y - oi.h - 30 + ship.y) / 2;
       if (W > 760) ox = Math.min(470, W) / 2 / zoom; else oy = H * 0.36 / zoom;
@@ -2013,7 +2110,7 @@
     });
   }
   function drawLabels(t) {
-    var nx = nextIsle(), docked = mode === 'sail' ? lastNear : (mode === 'panel' ? byId[openId] : null);
+    var nx = nextIsle(), docked = mode === 'sail' ? lastNear : mode === 'panel' ? byId[openId] : mode === 'arrive' && arrival ? byId[arrival.id] : null;
     var size = W < 700 ? 17 : 21, font = pixel ? '600 ' + (size - 3) + 'px "Pixelify Sans", "Courier New", monospace' : anime ? '400 ' + (size - 5) + 'px "Dela Gothic One", "Arial Black", sans-serif' : G.labelFont(size);
     ctx.font = font; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ISLES.forEach(function (is) {
@@ -2066,8 +2163,16 @@
     });
   }
   function shipPose() {
-    if (mode === 'panel' || (mode === 'sail' && lastNear && ship.v < 80)) return 'wave';
+    if (mode === 'panel' || mode === 'arrive' || (mode === 'sail' && lastNear && ship.v < 80)) return 'wave';
     return ship.v < 20 && !auto ? 'idle' : 'helm';
+  }
+  // Walk from the ship up onto the island, then wave.
+  function drawWalker(t) {
+    var w = walker, p = clamp((T - w.t0) / w.dur, 0, 1), e = p * p * (3 - 2 * p);
+    var x = w.fx + (w.tx - w.fx) * e, y = w.fy + (w.ty - w.fy) * e;
+    var up = clamp((p - 0.25) / 0.35, 0, 1), lift = w.is.h * up * up * (3 - 2 * up);
+    ctx.fillStyle = 'rgba(30,40,20,.22)'; ctx.beginPath(); ctx.ellipse(x, y - lift, 9, 3.4, 0, 0, TAU); ctx.fill();
+    drawCrew(ctx, crewId, x, y - lift, 0.8, t, p < 1 ? 'walk' : 'wave', w.tx >= w.fx ? 1 : -1, (T - w.t0) * 9);
   }
   // One frame of the world, back to front: ground, things under, then everything that stands up sorted by y.
   function drawWorld(t, x0, y0, x1, y1) {
@@ -2081,8 +2186,9 @@
       items.push([is.y, function () { drawIsle(is, t); }]);
     });
     if (G.props) G.props(ctx, items, t, x0, y0, x1, y1);
+    if (walker) items.push([walker.is.y + 0.5, function () { drawWalker(t); }]);
     items.push([ship.y, function () {
-      ctx.save(); ctx.translate(ship.x, ship.y); G.drawAvatar(ctx, t, ship, crewId, G.pose()); ctx.restore();
+      ctx.save(); ctx.translate(ship.x, ship.y); G.drawAvatar(ctx, t, ship, walker ? null : crewId, G.pose()); ctx.restore();
       if (G.afterAvatar) G.afterAvatar(ctx, t);
     }]);
     items.sort(function (a, b) { return a[0] - b[0]; });
@@ -2119,7 +2225,7 @@
     drawLabels(t);
     if (G.overlay) G.overlay(t);
     if (anime) {
-      drawSpeedLines(t); drawImpact(t);
+      drawSpeedLines(t);
       if (gl) inkPass();
       return;
     }
@@ -2155,7 +2261,7 @@
     update(dt);
     var every = mode === 'sail' ? 1 : mode === 'chart' ? 6 : 2;
     if (frameN % every === 0) render(T);
-    if (T - hudT > 0.1) { hudT = T; hud(); }
+    if (T - hudT > 0.1) { hudT = T; hud(); arriveTick(); }
     if (mode === 'intro' && frameN % 3 === 0) drawPortrait(crewId, T);
     if (mode === 'sail' && !doc.hidden) {
       slow = raw > 0.028 ? slow + 1 : Math.max(0, slow - 2);
@@ -2232,6 +2338,11 @@
     overlay: function () { drawClouds(); },
     drawAvatar: function (c, t, s, crew, pose) { drawShip(c, t, s, crew, pose); },
     pose: shipPose, move: seaMove, collide: seaCollide, trail: seaTrail,
+    ashore: true, arriveDur: [3.2, 1.8], arriveZoom: 1.9, panelZoom: 1.45,
+    arrival: function (is) {
+      var lo = is.sec.querySelector('.lore');
+      return { kick: is.kicker, title: is.name, line: lo ? lo.textContent : '', status: 'Going ashore|Ashore' };
+    },
     tick: function (dt) { CLOUDS.forEach(function (c) { c.x += dt * 9; if (c.x > WORLD.w + 300) c.x = -300; }); },
     labelFont: function (size) { return '400 ' + size + 'px "Pirata One", Georgia, serif'; },
     preview: seaPreview,
@@ -2249,7 +2360,7 @@
       over: '<rect width="' + WORLD.w + '" height="' + WORLD.h + '" fill="url(#vig)" pointer-events="none"/>'
     },
     text: {
-      unit: 'islands', go: 'Sail to', home: 'Sail home', found: 'Island found', sfx: 'LAND HO!',
+      unit: 'islands', go: 'Sail to', home: 'Sail home', found: 'Island found',
       complete: 'Chart complete. Thanks for sailing with me.', all: 'All islands found',
       hintTouch: 'Tap the sea to sail. Tap an island to land.',
       dist: function (d) { return (d / 100).toFixed(1) + ' nm away'; },
@@ -2264,7 +2375,7 @@
     fs: fs, rect: rect, puffs: puffs, bush: bush, robot: robot, crate: crate, dot: dot, limb: limb, softBlob: softBlob,
     drawCrew: drawCrew,
     lwk: function () { return LWK; },
-    st: function () { return { mode: mode, near: lastNear, auto: auto, pixel: pixel, anime: anime, style: style, crew: crewId, visited: visited }; }
+    st: function () { return { mode: mode, near: lastNear, auto: auto, pixel: pixel, anime: anime, style: style, crew: crewId, visited: visited, at: arrival ? arrival.id : openId }; }
   };
   var WORLDS = { sea: SEA, gym: null };
 

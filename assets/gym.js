@@ -44,7 +44,23 @@ window.UptimeGym = function (k) {
     'skills': 'What I lift every day.',
     'life': 'Where I go when training is done.',
     'ai': 'A strong lifter still follows a program.',
-    'contact': 'Every good chat starts at the water cooler.'
+    'contact': 'Last stop. Grab some water and say hello.'
+  };
+
+  // What you do at each station, and how to do it well. pose is a crew pose in voyage.js.
+  var EX = {
+    'home':        { pose: 'circles',  name: 'Arm circles',     cues: ['Stand tall, arms out to the sides.', 'Small circles first, then bigger ones.', 'Ten forward, ten back.'] },
+    'two-regions': { pose: 'squat',    name: 'Back squat',      cues: ['Bar across your upper back, feet shoulder width apart.', 'Sit down and back, chest up.', 'Drive up through your whole foot.'] },
+    'offline':     { pose: 'deadlift', name: 'Deadlift',        cues: ['Bar over the middle of your feet.', 'Flat back, push the floor away.', 'Stand tall, then lower it the same way.'] },
+    'gateway':     { pose: 'pulldown', name: 'Lat pulldown',    cues: ['Grip a little wider than your shoulders.', 'Pull the bar down to your upper chest.', 'Let it rise slowly.'] },
+    'licenses':    { pose: 'reach',    name: 'Side stretch',    cues: ['Reach both arms up.', 'Lean slowly to one side, then the other.', 'Breathe out as you lean.'] },
+    'discovery':   { pose: 'jacks',    name: 'Jumping jacks',   cues: ['Jump your feet out as your arms go up.', 'Jump back in as they come down.', 'Land softly.'] },
+    'backend':     { pose: 'run',      name: 'Treadmill run',   cues: ['Warm up with a brisk walk.', 'Short, quick steps, body upright.', 'Relax your shoulders and hands.'] },
+    'shipyard':    { pose: 'press',    name: 'Overhead press',  cues: ['Bar at your collarbones, hands just outside your shoulders.', 'Press straight up, head through at the top.', 'Lower it with control.'] },
+    'skills':      { pose: 'lift',     name: 'Dumbbell curl',   cues: ['Elbows tucked in at your sides.', 'Curl up and squeeze at the top.', 'Lower slowly, no swinging.'] },
+    'life':        { pose: 'swing',    name: 'Badminton smash', cues: ['Stand side on to the net.', 'Racket up and back early.', 'Hit the shuttle high and in front of you.'] },
+    'ai':          { pose: 'punch',    name: 'Shadow boxing',   cues: ['Hands up, chin down.', 'Jab, cross, keep your feet moving.', 'Breathe out with every punch.'] },
+    'contact':     { pose: 'drink',    name: 'Cool down',       cues: ['Walk slowly for a minute.', 'Sip water, do not gulp it.', 'Let your breathing settle.'] }
   };
 
   // A mat is a rounded rectangle: a superellipse, so collisions and the chart can use the same shape.
@@ -602,7 +618,7 @@ window.UptimeGym = function (k) {
   }
   function pose() {
     var st = k.st(), s = k.ship;
-    if (st.mode === 'panel' || (st.mode === 'sail' && st.near && s.v < 60)) return 'lift';
+    if ((st.mode === 'panel' || st.mode === 'arrive') && EX[st.at]) return EX[st.at].pose;
     return s.v > 15 ? 'walk' : 'idle';
   }
   function drawAvatar(c, t, s, crew, p) {
@@ -634,6 +650,8 @@ window.UptimeGym = function (k) {
     paintExtra: function (S, px) { paintFloor(S, px); },
     ground: ground, props: props, collide: collide,
     drawAvatar: drawAvatar, pose: pose, move: move, preview: preview,
+    arriveDur: [4.4, 2.4], arriveZoom: 1.6, panelZoom: 1.3,
+    arrival: function (is) { var x = EX[is.id]; return { kick: is.name, title: x.name, cues: x.cues, reps: 3, status: 'Rep {n} of {of}' }; },
     labelFont: function (size) { return '400 ' + (size + 4) + 'px "Bebas Neue", Archivo, sans-serif'; },
     chart: {
       label: 'Gym map', outer: 1.08, inner: 0.88, fill: ['#e9edf0', SLATE], font: 'Bebas Neue, Archivo, sans-serif', rotate: false,
@@ -649,7 +667,7 @@ window.UptimeGym = function (k) {
       over: ''
     },
     text: {
-      unit: 'stations', sfx: 'NEW PR!', go: 'Walk to', home: 'Back to the front desk', found: 'Station done',
+      unit: 'stations', go: 'Walk to', home: 'Back to the front desk', found: 'Station done',
       complete: 'Full workout done. Thanks for training with me.', all: 'All stations done',
       hintTouch: 'Tap the floor to walk. Tap a station to train there.',
       dist: function (d) { return Math.max(1, Math.round(d / 30)) + ' m away'; },

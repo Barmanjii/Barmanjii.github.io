@@ -351,6 +351,34 @@ html.pixel[data-world=gym] .game { --wood: #2b3038; --wood-2: #f26b1d; --cream: 
 html.pixel[data-world=gym] .game .poster { border-radius: 0; }
 html.pixel[data-world=gym] .game :is(.plate-name, .lore, .next b, .chart-list b, .land b) { letter-spacing: 0; }
 
+/* ---------- arriving somewhere: a card with where you are (and, in the gym, how to do the exercise) ---------- */
+.arrive { position: absolute; left: 50%; bottom: max(18px, env(safe-area-inset-bottom)); transform: translateX(-50%); width: min(460px, calc(100% - 28px)); margin: 0; padding: 14px 18px 18px; background: var(--paper); border: 2.5px solid var(--ink); border-radius: 16px; box-shadow: 0 5px 0 var(--ink); overflow: hidden; animation: rise .35s cubic-bezier(.2, .9, .3, 1.1); }
+@keyframes rise { from { transform: translate(-50%, 30px); opacity: 0; } }
+.arrive-kick { margin: 0; font: 500 0.72rem/1.3 var(--mono); text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
+.arrive-title { margin: 2px 0 0; font: 400 1.9rem/1.05 var(--pirate); letter-spacing: 0.01em; }
+.arrive-line { margin: 6px 0 0; font-size: 1rem; }
+.arrive-cues { margin: 8px 0 0; padding-left: 1.3em; font-size: 0.94rem; line-height: 1.45; }
+.arrive-cues li::marker { font-weight: 700; color: var(--red); }
+.arrive-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 12px; }
+.arrive-status { font: 600 0.8rem/1.2 var(--mono); color: var(--muted); }
+.arrive-bar { position: absolute; left: 0; right: 0; bottom: 0; height: 5px; background: var(--paper-2); }
+.arrive-bar b { display: block; height: 100%; width: 0; background: var(--gold); transition: width .1s linear; }
+html.arriving .hud-bottom > * { opacity: 0; pointer-events: none; transition: opacity .2s ease; }
+html[data-world=gym] .game .arrive-title { font-size: 2.2rem; letter-spacing: 0.02em; }
+html[data-world=gym] .game .arrive-bar b { background: var(--red); }
+html.anime .game .arrive { border-radius: 3px; border-width: 3px; box-shadow: 6px 6px 0 var(--ink); }
+html.anime .game .arrive-title { font-size: 1.55rem; letter-spacing: 0; }
+html.anime .game .arrive-bar b { background: repeating-linear-gradient(-45deg, var(--ink) 0 2px, var(--gold) 2px 6px); }
+html.pixel .game .arrive { border-radius: 0; border: 4px solid var(--wood); background: var(--cream); box-shadow: 0 0 0 4px var(--wood-2), 0 0 0 8px var(--wood); bottom: 26px; }
+html.pixel .game .arrive-title { font-weight: 600; font-size: 1.6rem; letter-spacing: 0; }
+@media (max-width: 760px) {
+  .arrive { bottom: max(10px, env(safe-area-inset-bottom)); width: calc(100% - 20px); padding: 12px 14px 16px; }
+  .arrive-title { font-size: 1.5rem; }
+  html[data-world=gym] .game .arrive-title { font-size: 1.8rem; }
+  .arrive-cues { font-size: 0.88rem; }
+  .arrive-foot .btn { padding: 0 12px; }
+}
+
 /* ---------- anime mode: a manga page. White paper, black ink, hard frames, halftone dots, one accent ---------- */
 #ink { position: absolute; inset: 0; width: 100%; height: 100%; display: none; pointer-events: none; }
 html.anime:not(.no-ink) #ink { display: block; }
