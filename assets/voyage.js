@@ -1563,6 +1563,41 @@
       }, 0);
     });
   }
+  // The 3D mode picker (assets/picker3d.js) loads only when the gate shows, and only where it
+  // will run well. Everyone else, and anyone who turns motion off, keeps the flat pictures.
+  var p3d = null, p3dState = q.get('p3d') === '0' ? 'off' : '';
+  function want3D() {
+    if (p3dState === 'off') return false;
+    if (q.get('p3d') === '1') return true;
+    var n = navigator;
+    if (reduceMotion || (n.connection && n.connection.saveData)) return false;
+    if ((n.hardwareConcurrency && n.hardwareConcurrency < 4) || (n.deviceMemory && n.deviceMemory < 3)) return false;
+    return true;
+  }
+  function flatPics() { p3dState = 'off'; html.classList.remove('p3d'); drawModePics(); }
+  function gatePics() {
+    if (!want3D()) { html.classList.remove('p3d'); drawModePics(); return; }
+    html.classList.add('p3d');
+    [].forEach.call(doc.querySelectorAll('canvas[data-mode-pic]'), function (cv) { cv.getContext('2d').clearRect(0, 0, cv.width, cv.height); });
+    if (p3d) { p3d.show(); return; }
+    if (p3dState === 'loading') return;
+    p3dState = 'loading';
+    var s = doc.createElement('script');
+    s.src = 'assets/picker3d.js'; s.async = true;
+    s.onerror = flatPics;
+    s.onload = function () {
+      p3d = window.UptimePicker3D ? window.UptimePicker3D({
+        host: doc.querySelector('.game'), gate: function () { return el.gate; }, force: q.get('p3d') === '1',
+        slots: function () { return [].slice.call(doc.querySelectorAll('canvas[data-mode-pic]')); },
+        open: function () { return mode === 'intro' && !el.intro.hidden && !el.gate.hidden; },
+        style: function () { return style; }, fail: function () { p3d = null; flatPics(); }
+      }) : null;
+      if (!p3d) { flatPics(); return; }
+      p3dState = 'ready';
+      if (!el.gate.hidden) p3d.show();
+    };
+    doc.head.appendChild(s);
+  }
   function openCrew() {
     if (mode === 'arrive') cancelArrival();
     if (mode === 'panel') closePanel();
@@ -1584,7 +1619,7 @@
     el.toast.classList.remove('on');
     el.intro.setAttribute('aria-labelledby', 'gate-h');
     el.intro.scrollTop = 0;
-    drawModePics();
+    gatePics();
     setTimeout(function () { var b = el.gate.querySelector('[data-mode="' + G.id + '"]'); if (b) b.focus({ preventScroll: true }); }, 60);
   }
   function pickMode(id) {
@@ -1796,7 +1831,14 @@
   el.crewBtn.addEventListener('click', openCrew);
   el.modeBtn.addEventListener('click', showGate);
   el.changeMode.addEventListener('click', showGate);
-  [].forEach.call(doc.querySelectorAll('#gate button[data-mode]'), function (b) { b.addEventListener('click', function () { pickMode(b.getAttribute('data-mode')); }); });
+  // picking a mode dives into its diorama first, when the 3D picker is on
+  [].forEach.call(doc.querySelectorAll('#gate a[data-mode]'), function (a) {
+    a.addEventListener('click', function (e) {
+      if (e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      if (p3d && p3d.dive(a.getAttribute('data-mode'), function () { location.href = a.href; })) e.preventDefault();
+    });
+  });
+  [].forEach.call(doc.querySelectorAll('#gate button[data-mode]'), function (b) { b.addEventListener('click', function () { var id = b.getAttribute('data-mode'); if (p3d && p3d.dive(id, function () { pickMode(id); })) return; pickMode(id); }); });
   el.styleBtn.addEventListener('click', function () { setStyle(nextStyle()); });
   [].forEach.call(doc.querySelectorAll('input[name="crew"]'), function (r) { r.addEventListener('change', function () { if (r.checked) setCrew(r.value); }); });
   [].forEach.call(doc.querySelectorAll('input[name="style"]'), function (r) { r.addEventListener('change', function () { if (r.checked) setStyle(r.value); }); });

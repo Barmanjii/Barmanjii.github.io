@@ -351,6 +351,17 @@ html.pixel[data-world=gym] .game { --wood: #2b3038; --wood-2: #f26b1d; --cream: 
 html.pixel[data-world=gym] .game .poster { border-radius: 0; }
 html.pixel[data-world=gym] .game :is(.plate-name, .lore, .next b, .chart-list b, .land b) { letter-spacing: 0; }
 
+/* ---------- the 3D mode picker: one WebGL canvas draws a diorama into each mode's picture frame ---------- */
+#p3d { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 30; pointer-events: none; opacity: 0; transition: opacity .35s ease; }
+#p3d.on { opacity: 1; }
+html.pixel #p3d { image-rendering: pixelated; }
+html.p3d .mode canvas { aspect-ratio: 3 / 2; background: linear-gradient(180deg, #f6f7f9, #e9edf1); }
+.gate.diving { pointer-events: none; opacity: 0; transition: opacity .45s ease .1s; }
+@media (max-width: 760px) {
+  html.p3d .mode { grid-template-columns: 128px minmax(0, 1fr); }
+  html.p3d .mode canvas { aspect-ratio: 1; }
+}
+
 /* ---------- arriving somewhere: a card with where you are (and, in the gym, how to do the exercise) ---------- */
 .arrive { position: absolute; left: 50%; bottom: max(18px, env(safe-area-inset-bottom)); transform: translateX(-50%); width: min(460px, calc(100% - 28px)); margin: 0; padding: 14px 18px 18px; background: var(--paper); border: 2.5px solid var(--ink); border-radius: 16px; box-shadow: 0 5px 0 var(--ink); overflow: hidden; animation: rise .35s cubic-bezier(.2, .9, .3, 1.1); }
 @keyframes rise { from { transform: translate(-50%, 30px); opacity: 0; } }
