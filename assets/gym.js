@@ -12,19 +12,20 @@ window.UptimeGym = function (k) {
 
   /* ------------------------------------------------------------ stations */
   // r is half the mat's width, a its depth as a share of the width.
+  // back: how far the kit reaches above the mat's back edge on screen. You can't walk into that strip.
   var PLACES = {
-    'home':        { x: 1350, y: 1320, r: 175, a: 0.62, h: 7, seed: 3,  tall: 160, band: ORANGE },
-    'two-regions': { x: 1950, y: 780,  r: 165, a: 0.6,  h: 7, seed: 8,  tall: 150, band: '#3a73c4' },
-    'offline':     { x: 2750, y: 560,  r: 150, a: 0.62, h: 7, seed: 21, tall: 140, band: '#7d8790' },
-    'gateway':     { x: 3420, y: 950,  r: 120, a: 0.75, h: 7, seed: 5,  tall: 215, band: '#2f9fa8' },
-    'licenses':    { x: 3480, y: 1690, r: 140, a: 0.55, h: 7, seed: 13, tall: 130, band: '#3a73c4' },
-    'discovery':   { x: 2850, y: 2200, r: 135, a: 0.7,  h: 7, seed: 34, tall: 90,  band: '#7cc55a' },
-    'backend':     { x: 2280, y: 1560, r: 165, a: 0.6,  h: 7, seed: 17, tall: 115, band: ORANGE },
-    'shipyard':    { x: 1640, y: 2160, r: 148, a: 0.62, h: 7, seed: 29, tall: 125, band: '#ffcf3f', hazard: true },
-    'skills':      { x: 900,  y: 2250, r: 140, a: 0.55, h: 7, seed: 41, tall: 140, band: '#c8372d' },
-    'life':        { x: 620,  y: 1560, r: 165, a: 0.72, h: 5, seed: 55, tall: 90,  band: '#2f8a4a', mat: '#3d9a5b' },
-    'ai':          { x: 900,  y: 760,  r: 140, a: 0.6,  h: 7, seed: 61, tall: 135, band: '#2f9fa8' },
-    'contact':     { x: 380,  y: 360,  r: 105, a: 0.7,  h: 7, seed: 77, tall: 110, band: ORANGE }
+    'home':        { x: 1350, y: 1320, r: 175, a: 0.62, h: 7, seed: 3,  tall: 160, back: 156, band: ORANGE },
+    'two-regions': { x: 1950, y: 780,  r: 165, a: 0.6,  h: 7, seed: 8,  tall: 150, back: 115, band: '#3a73c4' },
+    'offline':     { x: 2750, y: 560,  r: 150, a: 0.62, h: 7, seed: 21, tall: 140, back: 111, band: '#7d8790' },
+    'gateway':     { x: 3420, y: 950,  r: 120, a: 0.75, h: 7, seed: 5,  tall: 215, back: 178, band: '#2f9fa8' },
+    'licenses':    { x: 3480, y: 1690, r: 140, a: 0.55, h: 7, seed: 13, tall: 130, back: 102, band: '#3a73c4' },
+    'discovery':   { x: 2850, y: 2200, r: 135, a: 0.7,  h: 7, seed: 34, tall: 90, back: 8,  band: '#7cc55a' },
+    'backend':     { x: 2280, y: 1560, r: 165, a: 0.6,  h: 7, seed: 17, tall: 115, back: 38, band: ORANGE },
+    'shipyard':    { x: 1640, y: 2160, r: 148, a: 0.62, h: 7, seed: 29, tall: 125, back: 82, band: '#ffcf3f', hazard: true },
+    'skills':      { x: 900,  y: 2250, r: 140, a: 0.55, h: 7, seed: 41, tall: 140, back: 107, band: '#c8372d' },
+    'life':        { x: 620,  y: 1560, r: 165, a: 0.72, h: 5, seed: 55, tall: 90, back: 6,  band: '#2f8a4a', mat: '#3d9a5b' },
+    'ai':          { x: 900,  y: 760,  r: 140, a: 0.6,  h: 7, seed: 61, tall: 135, back: 97, band: '#2f9fa8' },
+    'contact':     { x: 380,  y: 360,  r: 105, a: 0.7,  h: 7, seed: 77, tall: 110, back: 71, band: ORANGE }
   };
   for (var pid in PLACES) PLACES[pid].ek = 1.03;
   var NAMES = {
@@ -48,19 +49,22 @@ window.UptimeGym = function (k) {
   };
 
   // What you do at each station, and how to do it well. pose is a crew pose in voyage.js.
+  // at: where on the station you stand (x, and y as a share of the mat's half depth). reps, per: how many, and seconds for each,
+  // so the count on the card is the count you see. kit: the bar you pick up; it leaves the station while you use it.
+  // over: the kit in front of you is drawn again on top, so you stand inside the station and not on a picture of it.
   var EX = {
-    'home':        { pose: 'circles',  name: 'Arm circles',     cues: ['Stand tall, arms out to the sides.', 'Small circles first, then bigger ones.', 'Ten forward, ten back.'] },
-    'two-regions': { pose: 'squat',    name: 'Back squat',      cues: ['Bar across your upper back, feet shoulder width apart.', 'Sit down and back, chest up.', 'Drive up through your whole foot.'] },
-    'offline':     { pose: 'deadlift', name: 'Deadlift',        cues: ['Bar over the middle of your feet.', 'Flat back, push the floor away.', 'Stand tall, then lower it the same way.'] },
-    'gateway':     { pose: 'pulldown', name: 'Lat pulldown',    cues: ['Grip a little wider than your shoulders.', 'Pull the bar down to your upper chest.', 'Let it rise slowly.'] },
-    'licenses':    { pose: 'reach',    name: 'Side stretch',    cues: ['Reach both arms up.', 'Lean slowly to one side, then the other.', 'Breathe out as you lean.'] },
-    'discovery':   { pose: 'jacks',    name: 'Jumping jacks',   cues: ['Jump your feet out as your arms go up.', 'Jump back in as they come down.', 'Land softly.'] },
-    'backend':     { pose: 'run',      name: 'Treadmill run',   cues: ['Warm up with a brisk walk.', 'Short, quick steps, body upright.', 'Relax your shoulders and hands.'] },
-    'shipyard':    { pose: 'press',    name: 'Overhead press',  cues: ['Bar at your collarbones, hands just outside your shoulders.', 'Press straight up, head through at the top.', 'Lower it with control.'] },
-    'skills':      { pose: 'lift',     name: 'Dumbbell curl',   cues: ['Elbows tucked in at your sides.', 'Curl up and squeeze at the top.', 'Lower slowly, no swinging.'] },
-    'life':        { pose: 'swing',    name: 'Badminton smash', cues: ['Stand side on to the net.', 'Racket up and back early.', 'Hit the shuttle high and in front of you.'] },
-    'ai':          { pose: 'punch',    name: 'Shadow boxing',   cues: ['Hands up, chin down.', 'Jab, cross, keep your feet moving.', 'Breathe out with every punch.'] },
-    'contact':     { pose: 'drink',    name: 'Cool down',       cues: ['Walk slowly for a minute.', 'Sip water, do not gulp it.', 'Let your breathing settle.'] }
+    'home':        { pose: 'circles', at: [86, 0.88], reps: 4, per: 1.05, word: 'Circle',  name: 'Arm circles',     cues: ['Stand tall, arms out to the sides.', 'Small circles first, then bigger ones.', 'Ten forward, ten back.'] },
+    'two-regions': { pose: 'squat', at: [-70, 0.02], reps: 3, per: 1.43, over: true, kit: { half: 29, plate: 8.6, col: '#3a73c4' },    name: 'Back squat',      cues: ['Bar across your upper back, feet shoulder width apart.', 'Sit down and back, chest up.', 'Drive up through your whole foot.'] },
+    'offline':     { pose: 'deadlift', at: [-2, 0.2], reps: 3, per: 1.57, kit: { half: 34, plate: 7.6, col: '#3a3f45' }, name: 'Deadlift',        cues: ['Bar over the middle of your feet.', 'Flat back, push the floor away.', 'Stand tall, then lower it the same way.'] },
+    'gateway':     { pose: 'pulldown', at: [0, 0.56], reps: 3, per: 1.43, over: true, kit: { half: 16 }, name: 'Lat pulldown',    cues: ['Grip a little wider than your shoulders.', 'Pull the bar down to your upper chest.', 'Let it rise slowly.'] },
+    'licenses':    { pose: 'reach', at: [-6, 0], reps: 2, per: 1.96, over: true, word: 'Side',    name: 'Side stretch',    cues: ['Reach both arms up.', 'Lean slowly to one side, then the other.', 'Breathe out as you lean.'] },
+    'discovery':   { pose: 'jacks', at: [0, 0.5], reps: 5, per: 0.785,    name: 'Jumping jacks',   cues: ['Jump your feet out as your arms go up.', 'Jump back in as they come down.', 'Land softly.'] },
+    'backend':     { pose: 'run', at: [0, 0.2], reps: 4, per: 1, status: '{n} of {of} seconds',      name: 'Treadmill run',   cues: ['Warm up with a brisk walk.', 'Short, quick steps, body upright.', 'Relax your shoulders and hands.'] },
+    'shipyard':    { pose: 'press', at: [0, 0.16], reps: 3, per: 1.43, kit: { half: 28, plate: 7.6, col: '#f29b38' },    name: 'Overhead press',  cues: ['Bar at your collarbones, hands just outside your shoulders.', 'Press straight up, head through at the top.', 'Lower it with control.'] },
+    'skills':      { pose: 'lift', at: [0, 0.8], reps: 3, per: 1.5,     name: 'Dumbbell curl',   cues: ['Elbows tucked in at your sides.', 'Curl up and squeeze at the top.', 'Lower slowly, no swinging.'] },
+    'life':        { pose: 'swing', at: [-26, 0.72], reps: 3, per: 1.5, word: 'Smash',    name: 'Badminton smash', cues: ['Stand side on to the net.', 'Racket up and back early.', 'Hit the shuttle high and in front of you.'] },
+    'ai':          { pose: 'punch', at: [-52, 0.62], reps: 8, per: 0.45, word: 'Punch',    name: 'Shadow boxing',   cues: ['Hands up, chin down.', 'Jab, cross, keep your feet moving.', 'Breathe out with every punch.'] },
+    'contact':     { pose: 'drink', at: [4, 0.66], reps: 2, per: 2.1, word: 'Sip',    name: 'Cool down',       cues: ['Walk slowly for a minute.', 'Sip water, do not gulp it.', 'Let your breathing settle.'] }
   };
 
   // A mat is a rounded rectangle: a superellipse, so collisions and the chart can use the same shape.
@@ -135,6 +139,14 @@ window.UptimeGym = function (k) {
       }
     },
     'two-regions': {
+      front: function (c, is, x, col, n) {   // the front posts of one rack, with its region badge
+        var yf = dpt(is) * 0.3, half = 42, hh = 138;
+        post(c, x - half, yf, hh, 8, STEEL); post(c, x + half, yf, hh, 8, STEEL);
+        c.beginPath(); c.rect(x - half - 4, yf - hh - 6, half * 2 + 8, 7); fs(c, STEEL, 1.3);
+        c.beginPath(); c.arc(x, yf - hh - 22, 11, 0, TAU); fs(c, col, 1.4);
+        txt(c, n, x, yf - hh - 21, 16, '#fff');
+      },
+      over: function (c, is) { ST['two-regions'].front(c, is, -70, '#3a73c4', '1'); },
       paint: function (c, is) {
         var D = dpt(is), yb = -D * 0.5, yf = D * 0.3, ym = (yb + yf) / 2, hh = 138;
         [[-70, '#3a73c4'], [70, '#c8372d']].forEach(function (rk) {
@@ -142,11 +154,8 @@ window.UptimeGym = function (k) {
           post(c, x - half, yb, hh, 8, SLATE); post(c, x + half, yb, hh, 8, SLATE);
           c.beginPath(); c.rect(x - half - 4, yb - hh - 6, half * 2 + 8, 7); fs(c, SLATE, 1.3);
           line(c, x - half, yb - hh, x - half, yf - hh, OL, 4); line(c, x + half, yb - hh, x + half, yf - hh, OL, 4);
-          barbell(c, x, ym - 92, 60, 18, rk[1]);
-          post(c, x - half, yf, hh, 8, STEEL); post(c, x + half, yf, hh, 8, STEEL);
-          c.beginPath(); c.rect(x - half - 4, yf - hh - 6, half * 2 + 8, 7); fs(c, STEEL, 1.3);
-          c.beginPath(); c.arc(x, yf - hh - 22, 11, 0, TAU); fs(c, rk[1], 1.4);                 // a region badge on top
-          txt(c, rk[0] < 0 ? '1' : '2', x, yf - hh - 21, 16, '#fff');
+          if (rk[0] > 0 || !using(is)) barbell(c, x, ym - 92, 60, 18, rk[1]);
+          ST['two-regions'].front(c, is, x, rk[1], rk[0] < 0 ? '1' : '2');
         });
         cube(c, -18, D * 0.62, 36, 26, 14, SLATE, DARK);                                     // plates between the racks
         plate(c, -6, D * 0.62 - 30, 16, DARK, 8); plate(c, 6, D * 0.62 - 28, 14, '#3a73c4', 8);
@@ -160,12 +169,12 @@ window.UptimeGym = function (k) {
         c.strokeStyle = 'rgba(43,33,23,.3)'; c.lineWidth = 2 * lw();
         for (i = 1; i < 10; i++) { c.beginPath(); c.moveTo(-110, y0 - 122 + i * 12.2); c.lineTo(110, y0 - 122 + i * 12.2); c.stroke(); }
         c.beginPath(); c.rect(-124, y0 - 134, 248, 13); fs(c, SLATE, 1.4);
-        rect(c, -16, y0 - 14, 32, 7, 2); fs(c, DARK, 1);                                       // door handle
+        if (!using(is)) { rect(c, -16, y0 - 14, 32, 7, 2); fs(c, DARK, 1); }                                       // door handle
         cube(c, -98, D * 0.55, 196, 74, 6, '#d6a868', '#9a6234');                            // wood platform
         var top = D * 0.55 - 6 - 74 * SQ;
         c.strokeStyle = 'rgba(122,75,40,.45)'; c.lineWidth = 1.5;
         for (i = 1; i < 5; i++) { c.beginPath(); c.moveTo(-98, top + i * 74 * SQ / 5); c.lineTo(98, top + i * 74 * SQ / 5); c.stroke(); }
-        barbell(c, 0, top + 74 * SQ / 2 - 21, 84, 22, DARK);
+        if (!using(is)) barbell(c, 0, top + 74 * SQ / 2 - 21, 84, 22, DARK);
         cube(c, 104, 34, 30, 20, 34, '#f4f6f7', STEEL);                                     // chalk bowl
         c.beginPath(); c.ellipse(119, 34 - 34 - 7, 12, 4, 0, 0, TAU); fs(c, '#fff', 1.2);
       },
@@ -182,6 +191,11 @@ window.UptimeGym = function (k) {
       }
     },
     'gateway': {
+      over: function (c, is, at) {  // the cables run from the pulleys to the bar in your hands
+        if (at.walking) return;
+        var yb = -dpt(is) * 0.3, y = at.y + k.barY() * SCALE;
+        [-1, 1].forEach(function (s) { line(c, s * 40, yb - 163, at.x + s * 27, y, DARK, 1.6); });
+      },
       paint: function (c, is) {
         var D = dpt(is), yb = -D * 0.3, i;
         [-1, 1].forEach(function (s) {
@@ -195,6 +209,7 @@ window.UptimeGym = function (k) {
         [-1, 1].forEach(function (s) {
           var px = s * 40;
           c.beginPath(); c.arc(px, yb - 170, 7, 0, TAU); fs(c, DARK, 1.2);
+          if (using(is)) return;
           line(c, px, yb - 163, s * 26, D * 0.25 - 58, DARK, 1.6);
           rect(c, s * 26 - 7, D * 0.25 - 60, 14, 6, 2); fs(c, ORANGE, 1);
         });
@@ -228,8 +243,9 @@ window.UptimeGym = function (k) {
             rect(c, x + 25, yb - 58, 10, 9, 2); fs(c, '#e0a326', 1.1);
           }
         }
-        cube(c, -92, D * 0.62, 184, 22, 22, '#d6a868', '#9a6234');                           // bench
+        ST.licenses.over(c, is);
       },
+      over: function (c, is) { cube(c, -92, dpt(is) * 0.62, 184, 22, 22, '#d6a868', '#9a6234'); },   // bench
       fx: function (c, is, t) {
         var D = dpt(is), p = (t * 0.6) % 1;
         if (p > 0.3) return;
@@ -244,6 +260,7 @@ window.UptimeGym = function (k) {
           c.beginPath(); c.rect(p[0] - 28, p[1] - 10, 56, 20); fs(c, p[2], 1.2);
           k.robot(c, p[0], p[1] + 4, 3.3, false);
         });
+        if (using(is)) return;
         var D = dpt(is);
         post(c, 0, D * 0.55, 54, 6, SLATE);
         c.beginPath(); c.moveTo(-8, D * 0.55 - 56); c.lineTo(8, D * 0.55 - 56); c.lineTo(22, D * 0.55 - 80); c.lineTo(-22, D * 0.55 - 80); c.closePath(); fs(c, ORANGE, 1.6);
@@ -251,6 +268,7 @@ window.UptimeGym = function (k) {
       fx: function (c, is, t) {
         var D = dpt(is), n = Math.floor(t * 1.6) % 6, i;
         ST.discovery.spots.forEach(function (p, j) { if (j < n) k.robot(c, p[0], p[1] + 4, 3.3, true); });
+        if (using(is)) return;
         var y = D * 0.55 - 82, ph = (t * 0.9) % 1;
         c.lineCap = 'round';
         for (i = 0; i < 2; i++) {
@@ -298,6 +316,7 @@ window.UptimeGym = function (k) {
         k.crate(c, 92, 24, 50, 42, 'NEW'); k.crate(c, 94, -18, 40, 32);
         cube(c, -122, 34, 46, 22, 22, '#e8574a', '#c8372d');                                  // toolbox
         line(c, -110, 34 - 22 - 22 * SQ - 6, -88, 34 - 22 - 22 * SQ - 6, DARK, 2.4);
+        if (using(is)) return;
         post(c, -10, D * 0.6, 34, 4, SLATE); post(c, 34, D * 0.6, 34, 4, SLATE);
         rect(c, -24, D * 0.6 - 62, 72, 32, 3); fs(c, '#ffcf3f', 1.6);
         txt(c, 'COMING SOON', 12, D * 0.6 - 45, 15, DARK);
@@ -321,7 +340,7 @@ window.UptimeGym = function (k) {
         var cols = ['#c8372d', '#f29b38', '#ffcf3f', '#5aa947', '#3a73c4', DARK];
         for (i = 0; i < 6; i++) dumbbell(c, -94 + i * 37.6, yb + 44 - 34 - 16, 0.75 + i * 0.1, cols[i]);
         for (i = 0; i < 6; i++) dumbbell(c, -94 + i * 37.6, yb + 30, 0.7 + i * 0.1, cols[5 - i]);
-        cube(c, -48, D * 0.66, 96, 26, 22, '#c8372d', '#8e2a24');                              // bench
+        if (!using(is)) cube(c, -48, D * 0.66, 96, 26, 22, '#c8372d', '#8e2a24');                              // bench
       },
       fx: function (c, is, t) {
         var D = dpt(is), yb = -D * 0.5, p = ((t * 0.25) % 1) * 360 - 60;
@@ -355,6 +374,14 @@ window.UptimeGym = function (k) {
       fx: function (c, is, t) {
         var D = dpt(is), p = (t * 0.55) % 2, dir = p < 1 ? 1 : -1, q = p % 1;
         var y = dir * lerp(D * 0.62, -D * 0.62, q), x = Math.sin(t * 0.7) * 40, z = 22 + Math.sin(q * Math.PI) * 92;
+        if (using(is)) {
+          // a rally with the robot across the net: the shuttle leaves your racket as the smash comes through
+          var u = (k.spd.swing * clock() - Math.PI / 2) / TAU, w = ((u % 1) + 1) % 1;
+          k.robot(c, 10, -D * 0.86, 3, true);
+          dir = w < 0.45 ? -1 : 1; q = w < 0.45 ? w / 0.45 : (w - 0.45) / 0.55;
+          var near = [spot(is).x + 40, spot(is).y, 70], far = [14, -D * 0.84, 26], from = dir < 0 ? near : far, to = dir < 0 ? far : near;
+          x = lerp(from[0], to[0], q); y = lerp(from[1], to[1], q); z = lerp(from[2], to[2], q) + Math.sin(q * Math.PI) * (dir < 0 ? 8 : 60);
+        }
         c.fillStyle = 'rgba(20,60,30,.25)'; c.beginPath(); c.ellipse(x, y, 6, 2.5, 0, 0, TAU); c.fill();
         c.save(); c.translate(x, y - z); c.rotate(dir * (q - 0.5) * 2.4);
         c.beginPath(); c.moveTo(0, -3); c.lineTo(9, -6); c.lineTo(9, 6); c.lineTo(0, 3); c.closePath(); fs(c, '#fff', 1.1);
@@ -530,7 +557,7 @@ window.UptimeGym = function (k) {
     var R = rng(5150), tries = 0, types = ['kb', 'cone', 'ball', 'roller', 'plant', 'bottle', 'plates', 'kb', 'ball', 'cone', 'plant', 'roller'];
     while (DECO.length < 24 && tries++ < 1200) {
       var x = 280 + R() * (WORLD.w - 560), y = 300 + R() * (WORLD.h - 580), ok = true;
-      for (var id in PLACES) { var p = PLACES[id]; if (Math.hypot((x - p.x) / (p.r + 150), (y - p.y) / (p.r * p.a * SQ + 160)) < 1) { ok = false; break; } }
+      for (var id in PLACES) { var p = PLACES[id]; if (Math.hypot((x - p.x) / (p.r + 150), (y - p.y) / (p.r * p.a * SQ + 160)) < 1 || (y < p.y && Math.abs(x - p.x) < p.r + 70 && p.y - y < p.r * p.a * SQ + p.back + 90)) { ok = false; break; } }
       for (var j = 0; j < DECO.length && ok; j++) if (Math.hypot(x - DECO[j].x, y - DECO[j].y) < 250) ok = false;
       if (Math.hypot(x - START.x, y - START.y) < 240) ok = false;
       if (ok) DECO.push({ x: x, y: y, type: types[DECO.length % types.length], s: 0.95 + R() * 0.35, k: R() });
@@ -571,15 +598,26 @@ window.UptimeGym = function (k) {
   }
   // Little floor cleaning robots doing laps of the open floor.
   var BOTS = [{ cx: 2560, cy: 1120, rx: 210, ry: 120, w: 0.32, ph: 0 }, { cx: 1250, cy: 1840, rx: 200, ry: 110, w: -0.27, ph: 2 }, { cx: 3250, cy: 2440, rx: 170, ry: 70, w: 0.35, ph: 4 }];
-  function botPos(b, t) { var a = t * b.w + b.ph; return { x: b.cx + Math.cos(a) * b.rx, y: b.cy + Math.sin(a) * b.ry, a: a }; }
+  BOTS.forEach(function (b) { b.a = b.ph; });
+  function botPos(b) { return { x: b.cx + Math.cos(b.a) * b.rx, y: b.cy + Math.sin(b.a) * b.ry, a: b.a }; }
+  // They stop and wait when you are in the way, and carry on once you move (or jump).
+  function moveBots(dt) {
+    var s = k.ship;
+    BOTS.forEach(function (b) {
+      var p = botPos(b), a = b.a + b.w * dt, nx = b.cx + Math.cos(a) * b.rx, ny = b.cy + Math.sin(a) * b.ry;
+      var now = Math.hypot(p.x - s.x, (p.y - s.y) / SQ), next = Math.hypot(nx - s.x, (ny - s.y) / SQ);
+      b.wait = !V && s.z < 14 && next < 50 && next < now;
+      if (!b.wait) b.a = a;
+    });
+  }
   function drawBot(c, b, t) {
-    var p = botPos(b, t);
+    var p = botPos(b);
     c.save(); c.translate(p.x, p.y);
     c.fillStyle = 'rgba(60,40,20,.2)'; c.beginPath(); c.ellipse(2, 1, 19, 7, 0, 0, TAU); c.fill();
     c.beginPath(); c.ellipse(0, -2, 17, 17 * SQ * 0.75, 0, 0, Math.PI); c.lineTo(-17, -9); c.ellipse(0, -9, 17, 17 * SQ * 0.75, 0, Math.PI, 0, true); c.closePath(); fs(c, '#9aa3ad', 1.4);
     c.beginPath(); c.ellipse(0, -9, 17, 17 * SQ * 0.75, 0, 0, TAU); fs(c, '#f4f6f7', 1.4);
     var dx = -Math.sin(p.a) * (b.w > 0 ? 1 : -1);
-    c.beginPath(); c.arc(dx * 8, -10, 2.6, 0, TAU); c.fillStyle = Math.sin(t * 5 + b.ph) > 0 ? '#4fe0ff' : '#2f9fa8'; c.fill();
+    c.beginPath(); c.arc(dx * 8, -10, 2.6, 0, TAU); c.fillStyle = b.wait ? '#ffcf3f' : Math.sin(t * 5 + b.ph) > 0 ? '#4fe0ff' : '#2f9fa8'; c.fill();
     c.restore();
   }
   function props(c, items, t, x0, y0, x1, y1) {
@@ -588,16 +626,29 @@ window.UptimeGym = function (k) {
       items.push([d.y, function () { drawDeco(c, d); }]);
     });
     BOTS.forEach(function (b) {
-      var p = botPos(b, t);
+      var p = botPos(b);
       if (p.x < x0 - 60 || p.x > x1 + 60 || p.y < y0 - 60 || p.y > y1 + 60) return;
       items.push([p.y, function () { drawBot(c, b, t); }]);
     });
   }
-  function collide() {
-    var s = k.ship, hit = false;
-    DECO.forEach(function (d) {
-      var dx = s.x - d.x, dy = (s.y - d.y) / SQ, dd = Math.hypot(dx, dy), lim = 20 * d.s + 16;
-      if (dd < lim && dd > 0.01) { s.x = d.x + dx / dd * lim; s.y = d.y + dy / dd * lim * SQ; hit = true; }
+  // Everything loose on the floor is solid. ht is how high you must be to clear it in a jump.
+  var HT = { kb: 28, cone: 26, ball: 24, roller: 14, plant: 48, bottle: 29, plates: 18 };
+  var SOLID = DECO.map(function (d) { return { x: d.x, y: d.y, r: 20 * d.s + 16, ht: HT[d.type] * d.s * 0.6 }; });
+  var BOT_SOLID = BOTS.map(function () { return { x: 0, y: 0, r: 33, ht: 12 }; }), ALL_SOLID = SOLID.concat(BOT_SOLID);
+  function obstacles() {
+    BOTS.forEach(function (b, i) { var p = botPos(b); BOT_SOLID[i].x = p.x; BOT_SOLID[i].y = p.y; });
+    return ALL_SOLID;
+  }
+  function collide(dt) {
+    var s = k.ship, hit = false, most = 700 * dt;   // slide out if you land on something, never snap
+    if (V) return false;
+    obstacles().forEach(function (d) {
+      if (s.z > d.ht) return;
+      var dx = s.x - d.x, dy = (s.y - d.y) / SQ, dd = Math.hypot(dx, dy);
+      if (dd >= d.r) return;
+      if (dd < 0.01) { dx = 0; dy = 1; dd = 1; }
+      var by = Math.min(d.r - dd, most);
+      s.x += dx / dd * by; s.y += dy / dd * by * SQ; hit = true;
     });
     return hit;
   }
@@ -616,14 +667,77 @@ window.UptimeGym = function (k) {
     if (s.v > 8 && Math.abs(cx) > 0.25) s.dir = cx > 0 ? 1 : -1;
     s.turn = 0; s.heel = 0;
   }
+  // Jump: a hop with real gravity, about a head high. Pressing just before you land counts too.
+  var UP = 460, GRAV = 1500, asked = -9, landed = -9, DUST = null;
+  function jump() { if (!V) asked = k.now(); }
+  function tick(dt) {
+    var s = k.ship, now = k.now();
+    if (!s.z && !s.vz && now - asked < 0.13 && !V) { s.vz = UP; asked = -9; DUST = { x: s.x, y: s.y, t: now, r: 14 }; }
+    if (s.z || s.vz) {
+      s.z += s.vz * dt - GRAV * dt * dt / 2; s.vz -= GRAV * dt;
+      if (s.z <= 0) { s.z = s.vz = 0; landed = now; DUST = { x: s.x, y: s.y, t: now, r: 22 }; }
+    }
+    if (V && V.out && now - V.out >= OUT) V = null;
+    moveBots(dt);
+  }
+  function drawDust(c) {
+    var p = DUST ? (k.now() - DUST.t) / 0.35 : 1;
+    if (p >= 1 || k.still) return;
+    c.save(); c.globalAlpha = (1 - p) * 0.7; c.fillStyle = '#fff6e0';
+    for (var i = 0; i < 6; i++) { var a = i / 6 * TAU + 0.5, r = 10 + p * DUST.r; c.beginPath(); c.arc(DUST.x + Math.cos(a) * r, DUST.y + Math.sin(a) * r * 0.4, 4.5 * (1 - p * 0.6), 0, TAU); c.fill(); }
+    c.restore();
+  }
+
+  // V is a visit to a station: you walk up onto the mat, train on the kit itself, and walk back out.
+  // The position on the floor (k.ship) stays outside all the while, so nothing can get stuck inside a station.
+  var V = null, OUT = 0.4;
+  function using(is) { return !!V && !V.out && V.is.id === is.id; }
+  function spot(is) { var at = EX[is.id].at; return { x: at[0], y: at[1] * dpt(is) }; }
+  function clock() { return V ? Math.max(0, k.now() - V.t0 - V.dur) : 0; }   // seconds since the first rep began
+  function enter(is, now) {
+    if (V && !V.out && V.is.id === is.id) return;
+    var s = k.ship, p = spot(is);
+    V = { is: is, x: s.x, y: s.y, t0: k.now(), dur: now ? 0 : Math.min(0.85, Math.max(0.4, Math.hypot(is.x + p.x - s.x, is.y + p.y - s.y) / 200)), out: 0 };
+    s.v = s.vx = s.vy = 0;
+  }
+  function leave() { if (V && !V.out) { var is = V.is; if (k.still) V = null; else V.out = k.now(); k.repaint(is); } }
+  function at() {
+    var s = k.ship;
+    if (!V) return s;
+    var is = V.is, p = spot(is), q = V.out ? 1 - Math.min(1, (k.now() - V.out) / OUT) : Math.min(1, (k.now() - V.t0) / Math.max(0.001, V.dur));
+    var e = q * q * (3 - 2 * q), fx = V.out ? s.x : V.x, fy = V.out ? s.y : V.y, up = Math.min(1, e * 2.2) * is.h;
+    var x = fx + (is.x + p.x - fx) * e, y = fy + (is.y + p.y - fy) * e;
+    return { x: x, y: Math.max(y, is.y + 0.5), lift: up + Math.max(y, is.y + 0.5) - y, in: q >= 1, gx: x - is.x, gy: y - is.y };
+  }
   function pose() {
-    var st = k.st(), s = k.ship;
-    if ((st.mode === 'panel' || st.mode === 'arrive') && EX[st.at]) return EX[st.at].pose;
+    var s = k.ship;
+    if (V) return !V.out && k.now() - V.t0 >= V.dur ? EX[V.is.id].pose : 'walk';
+    if (s.z > 0) return 'jump';
     return s.v > 15 ? 'walk' : 'idle';
   }
+  function drawVisit(c, t, s, crew, p) {
+    var is = V.is, x = EX[is.id], a = at(), sp = k.spd[x.pose], walking = p === 'walk';
+    c.save(); c.translate(0, -a.lift);
+    c.fillStyle = 'rgba(20,20,25,.28)'; c.beginPath(); c.ellipse(0, 0, 18, 6.5, 0, 0, TAU); c.fill();
+    if (walking) {
+      var to = is.x + spot(is).x - V.x, dir = Math.abs(to) < 12 ? s.dir : (to > 0) === !V.out ? 1 : -1;
+      k.drawCrew(c, crew, 0, 0, SCALE, t, p, dir, (t - V.t0) * 14, 'gym');
+    }
+    // start every rep from the resting position, so the count and the movement agree
+    else k.drawCrew(c, crew, 0, 0, SCALE, clock() + (sp ? 15.5 * Math.PI / sp : 0), p, 1, 0, 'gym', x.kit);
+    c.restore();
+    if (!x.over || a.gy >= dpt(is) * 0.25 && !a.in) return;
+    c.save(); c.translate(is.x - a.x, is.y - a.y - is.h);
+    ST[is.id].over(c, is, { x: a.gx, y: a.gy, walking: walking });
+    c.restore();
+  }
   function drawAvatar(c, t, s, crew, p) {
-    c.fillStyle = 'rgba(60,40,20,.24)'; c.beginPath(); c.ellipse(0, 0, 18, 6.5, 0, 0, TAU); c.fill();
-    k.drawCrew(c, crew, 0, 0, SCALE, t, p, s.dir || 1, s.step, 'gym');
+    if (V) { drawVisit(c, t, s, crew, p); return; }
+    var z = s.z, f = 1 - Math.min(0.45, z / 160), sq = k.still ? 0 : Math.max(0, 1 - (k.now() - landed) / 0.16);
+    c.fillStyle = 'rgba(60,40,20,.24)'; c.beginPath(); c.ellipse(0, 0, 18 * f, 6.5 * f, 0, 0, TAU); c.fill();
+    c.save(); c.translate(0, -z); c.scale(1 + sq * 0.1, 1 - sq * 0.12);
+    k.drawCrew(c, crew, 0, 0, SCALE, t, p, s.dir, s.step, 'gym');
+    c.restore();
   }
   function preview(c, w, h, t) {
     var g = c.createLinearGradient(0, 0, 0, h), y;
@@ -644,14 +758,16 @@ window.UptimeGym = function (k) {
     id: 'gym', outfit: 'gym', places: PLACES, names: NAMES, lore: LORE, shape: shape,
     start: START, near: 70, bow: 6, camLift: 30, maxv: 280, zoom: 1.3, theme: ORANGE, vignette: '70,50,30',
     margin: function (th) { return 22 + 12 * Math.abs(Math.cos(th)) + 26 * Math.max(0, Math.sin(th)) + 24 * Math.max(0, -Math.sin(th)); },
-    // dock at the front of a station when you can, so the lifter isn't hidden behind the kit
-    dockTh: function (th) { return Math.sin(th) > -0.3 ? Math.PI / 2 + k.angDiff(th, Math.PI / 2) * 0.45 : th; },
+    // dock at the front of a station, which is the way in
+    dockTh: function (th) { return Math.PI / 2 + Math.max(-0.6, Math.min(0.6, k.angDiff(th, Math.PI / 2) * 0.45)); },
     box: box, paint: paint, fx: fx, mark: mark,
     paintExtra: function (S, px) { paintFloor(S, px); },
-    ground: ground, props: props, collide: collide,
+    ground: ground, below: drawDust, props: props, collide: collide, obstacles: obstacles,
+    booth: true, enter: enter, leave: leave, at: at, lead: function () { return V ? V.dur : 0; }, jump: jump, tick: tick,
+    reset: function () { var s = k.ship; V = null; DUST = null; asked = landed = -9; s.z = s.vz = 0; },
     drawAvatar: drawAvatar, pose: pose, move: move, preview: preview,
-    arriveDur: [4.4, 2.4], arriveZoom: 1.6, panelZoom: 1.3,
-    arrival: function (is) { var x = EX[is.id]; return { kick: is.name, title: x.name, cues: x.cues, reps: 3, status: 'Rep {n} of {of}' }; },
+    arriveZoom: 1.6, panelZoom: 1.3,
+    arrival: function (is, first) { var x = EX[is.id]; return { kick: is.name, title: x.name, cues: x.cues, reps: first ? x.reps : Math.ceil(x.reps / 2), per: x.per, status: x.status || (x.word || 'Rep') + ' {n} of {of}' }; },
     labelFont: function (size) { return '400 ' + (size + 4) + 'px "Bebas Neue", Archivo, sans-serif'; },
     chart: {
       label: 'Gym map', outer: 1.08, inner: 0.88, fill: ['#e9edf0', SLATE], font: 'Bebas Neue, Archivo, sans-serif', rotate: false,

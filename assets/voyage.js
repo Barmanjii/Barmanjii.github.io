@@ -22,19 +22,20 @@
   var OL = '#2b2117';       // outline ink
   var LWK = 1;              // outline weight; thicker in pixel mode so lines survive the small buffer, and in anime for ink
   var TOUR = ['home', 'two-regions', 'offline', 'gateway', 'licenses', 'discovery', 'backend', 'shipyard', 'skills', 'life', 'ai', 'contact'];
+  // back: how far the scenery rises above the far shore on screen, so the ship can't slip behind it.
   var SEA_PLACES = {
-    'home':        { x: 1350, y: 1350, r: 175, h: 16, seed: 3,  tall: 140 },
-    'two-regions': { x: 1950, y: 780,  r: 165, h: 18, seed: 8,  tall: 150 },
-    'offline':     { x: 2750, y: 560,  r: 155, h: 14, seed: 21, tall: 105 },
-    'gateway':     { x: 3420, y: 950,  r: 118, h: 26, seed: 5,  tall: 165, rock: true },
-    'licenses':    { x: 3480, y: 1690, r: 138, h: 20, seed: 13, tall: 115 },
-    'discovery':   { x: 2850, y: 2200, r: 128, h: 8,  seed: 34, tall: 115, grass: 0.66 },
-    'backend':     { x: 2280, y: 1560, r: 165, h: 16, seed: 17, tall: 150 },
-    'shipyard':    { x: 1640, y: 2160, r: 148, h: 12, seed: 29, tall: 140 },
-    'skills':      { x: 900,  y: 2250, r: 138, h: 18, seed: 41, tall: 100 },
-    'life':        { x: 620,  y: 1560, r: 158, h: 10, seed: 55, tall: 165, grass: 0.7 },
-    'ai':          { x: 900,  y: 760,  r: 138, h: 16, seed: 61, tall: 115 },
-    'contact':     { x: 380,  y: 340,  r: 100, h: 6,  seed: 77, tall: 85,  grass: 0.58 }
+    'home':        { x: 1350, y: 1350, r: 175, h: 16, seed: 3,  tall: 140, back: 44 },
+    'two-regions': { x: 1950, y: 780,  r: 165, h: 18, seed: 8,  tall: 150, back: 41 },
+    'offline':     { x: 2750, y: 560,  r: 155, h: 14, seed: 21, tall: 105, back: 40 },
+    'gateway':     { x: 3420, y: 950,  r: 118, h: 26, seed: 5,  tall: 165, back: 89, rock: true },
+    'licenses':    { x: 3480, y: 1690, r: 138, h: 20, seed: 13, tall: 115, back: 33 },
+    'discovery':   { x: 2850, y: 2200, r: 128, h: 8,  seed: 34, tall: 115, back: 46, grass: 0.66 },
+    'backend':     { x: 2280, y: 1560, r: 165, h: 16, seed: 17, tall: 150, back: 75 },
+    'shipyard':    { x: 1640, y: 2160, r: 148, h: 12, seed: 29, tall: 140, back: 39 },
+    'skills':      { x: 900,  y: 2250, r: 138, h: 18, seed: 41, tall: 100, back: 34 },
+    'life':        { x: 620,  y: 1560, r: 158, h: 10, seed: 55, tall: 165, back: 55, grass: 0.7 },
+    'ai':          { x: 900,  y: 760,  r: 138, h: 16, seed: 61, tall: 115, back: 45 },
+    'contact':     { x: 380,  y: 340,  r: 100, h: 6,  seed: 77, tall: 85, back: 34,  grass: 0.58 }
   };
 
   var q = new URLSearchParams(location.search);
@@ -97,7 +98,7 @@
       o.g = p.grass || (p.rock ? 0.86 : 0.9);
       return o;
     });
-    byId = {};
+    byId = Object.create(null);   // ids come from the address bar, so names like 'constructor' must not match
     ISLES.forEach(function (is) { byId[is.id] = is; });
   }
 
@@ -1014,8 +1015,22 @@
   var STEP = 0, WALK = false, OUTFIT = 'sea';   // walk cycle phase, and which clothes the crew wear
   // Exercise poses: EXPH is where in the rep the crew is (0 to 1), BEND bends the knees, SPREAD opens the legs.
   var EXPH = 0.5, BEND = 0, SPREAD = 0;
-  var SPD = { squat: 4.4, deadlift: 4, press: 4.4, pulldown: 4.4, jacks: 8, drink: 2, swing: 4.2 };
+  var SPD = { squat: 4.4, deadlift: 4, press: 4.4, pulldown: 4.4, jacks: 8, drink: 3, swing: 4.2, lift: 4.2 };
   var BARS = { squat: 1, deadlift: 1, press: 1, pulldown: 1 };
+  // In a gym station the crew use real kit: a longer bar with bigger plates, and the tower's own cables.
+  var KIT = null, BARY = 0, AIR = false;
+  function barbell(c, y, pose) {
+    var bx = 1, half = KIT ? KIT.half : 13, pr = KIT ? KIT.plate : 4.6, pw = KIT ? 3.4 : 2.8;   // the bar sits across the body, not on one hand
+    BARY = y;
+    if (pose === 'pulldown' && !KIT) {
+      limb(c, [[bx, y - 1], [bx, -50]], '#c9c0ae', 0.8);
+      c.beginPath(); c.arc(bx, -51.5, 2.6, 0, TAU); fs(c, '#5c6670', 0.8);
+    }
+    c.beginPath(); c.rect(bx - half, y - 0.9, half * 2, 1.8); fs(c, '#c9c0ae', 0.7);
+    if (pose === 'pulldown') return;
+    var col = KIT ? KIT.col : '#c8372d';
+    rect(c, bx - half + 0.5, y - pr, pw, pr * 2, 0.8); fs(c, col, 0.8); rect(c, bx + half - 0.5 - pw, y - pr, pw, pr * 2, 0.8); fs(c, col, 0.8);
+  }
   function limb(c, pts, col, w) {
     c.beginPath(); c.moveTo(pts[0][0], pts[0][1]);
     for (var i = 1; i < pts.length; i++) c.lineTo(pts[i][0], pts[i][1]);
@@ -1037,6 +1052,7 @@
     else if (pose === 'walk') { var sw = Math.sin(STEP) * (front ? 1 : -1) * 2.6; pts = [[sx, -19], [sx + 0.8 + sw * 0.6, -14], [sx + 1.2 + sw * 1.4, -10]]; }
     else if (pose === 'run') { var sr = Math.sin(STEP) * (front ? 1 : -1) * 3.4; pts = [[sx, -19], [sx + sr * 0.7, -14.5], [sx + sr * 0.7 + 3.4, -15.5]]; }
     else if (pose === 'circles') { var ca = (reduceMotion ? 0.5 : t * 6) + (front ? 0 : Math.PI); pts = [[sx, -19], [sx + Math.cos(ca) * 4.6, -19 + Math.sin(ca) * 4.6], [sx + Math.cos(ca) * 9, -19 + Math.sin(ca) * 9]]; }
+    else if (pose === 'jump') pts = front ? [[sx, -19], [sx + 4.4, -22.5], [sx + 7, -27]] : [[sx, -19], [sx - 4.4, -21.5], [sx - 7.5, -25.5]];
     else if (pose === 'squat') pts = [[sx, -19], [sx - 3.2, -15], [sx + (front ? 2 : -1.5), -21.5]];
     else if (pose === 'deadlift') pts = [[sx, -19], [sx + 1, -14], [sx + 1.4, -9.2]];
     else if (pose === 'press') { var hy = -21 - EXPH * 15; pts = [[sx, -19], [sx + 3.6 - EXPH * 2, (-19 + hy) / 2 + 2.5 * (1 - EXPH)], [sx + 1.2, hy]]; }
@@ -1059,14 +1075,7 @@
       rect(c, e[0] + 3.2, e[1] - 2.9, 2.4, 5.8, 0.8); fs(c, '#2b2117', 0.7);
     }
     if (front && BARS[pose]) {
-      // a barbell across both hands, with a cable up to the tower for a pulldown
-      var bx = 1;   // the bar sits across the body, not on one hand
-      if (pose === 'pulldown') {
-        limb(c, [[bx, e[1] - 1], [bx, -50]], '#c9c0ae', 0.8);
-        c.beginPath(); c.arc(bx, -51.5, 2.6, 0, TAU); fs(c, '#5c6670', 0.8);
-      }
-      c.beginPath(); c.rect(bx - 13, e[1] - 0.9, 26, 1.8); fs(c, '#c9c0ae', 0.7);
-      if (pose !== 'pulldown') { rect(c, bx - 12.5, e[1] - 4.6, 2.8, 9.2, 0.8); fs(c, '#c8372d', 0.8); rect(c, bx + 9.7, e[1] - 4.6, 2.8, 9.2, 0.8); fs(c, '#c8372d', 0.8); }
+      barbell(c, e[1], pose);   // across both hands
     }
     if (front && pose === 'swing') {
       var rx = e[0] + Math.cos(sa) * 9, ry = e[1] + Math.sin(sa) * 9;
@@ -1077,6 +1086,13 @@
     c.beginPath(); c.arc(e[0], e[1], 1.9, 0, TAU); fs(c, hand, 1);
   }
   function legs(c, col, boot) {
+    if (AIR) {   // knees tucked in a jump
+      [[-2.4, 0.6, -3.4, -4], [2.4, 5.6, 2.4, -2.6]].forEach(function (L) {
+        limb(c, [[L[0], -9], [L[1], -6.4], [L[2], L[3]]], col, 3.4);
+        rect(c, L[2] - 2.6, L[3] - 1, 5.4, 3, 1.2); fs(c, boot, 1);
+      });
+      return;
+    }
     if (BEND || SPREAD) {
       // knees forward in a squat (the body is lowered, the feet stay on the floor); feet apart in a jumping jack
       var D = BEND * 5.5, fy = -2 - D, kx = 4.6 * BEND;
@@ -1165,6 +1181,8 @@
         c.beginPath(); c.moveTo(-5.5, -29.5); c.quadraticCurveTo(2, -40, 9, -29.5); c.quadraticCurveTo(2, -32.5, -5.5, -29.5); c.closePath(); fs(c, '#1b1410', 1.2);
         dot(c, 2, -33.4, 1.3, '#fff');
       }
+      // no arms, so Pip holds the bar across the wings
+      if (BARS[pose]) barbell(c, pose === 'deadlift' ? -5 - EXPH * 6 : pose === 'press' ? -20 - EXPH * 16 : pose === 'pulldown' ? -40 + EXPH * 14 : -19 + EXPH * 3, pose);
     }
   };
   // Gym clothes for the two humans. Bolt and Pip only swap their bandana and hat for a sweatband.
@@ -1201,13 +1219,14 @@
     }
   };
   // step is the walk cycle phase; outfit picks sea or gym clothes (default: the current world's).
-  function drawCrew(c, id, x, y, s, t, pose, dir, step, outfit) {
-    var pW = WALK, pS = STEP, pO = OUTFIT, pE = EXPH, pB = BEND, pSp = SPREAD, run = pose === 'run';
+  function drawCrew(c, id, x, y, s, t, pose, dir, step, outfit, kitBag) {
+    var pK = KIT, pA = AIR, pW = WALK, pS = STEP, pO = OUTFIT, pE = EXPH, pB = BEND, pSp = SPREAD, run = pose === 'run';
     WALK = pose === 'walk' || run; STEP = run ? (reduceMotion ? 0 : t * 15) : (step || 0); if (outfit) OUTFIT = outfit;
     EXPH = reduceMotion ? 0.5 : (Math.sin(t * (SPD[pose] || 4)) + 1) / 2;
     var legged = id !== 'pip' && id !== 'bolt';   // Bolt rolls and Pip hops, so no knees to bend
     BEND = !legged ? 0 : pose === 'squat' ? EXPH : pose === 'deadlift' ? EXPH * 0.8 : 0;
     SPREAD = pose === 'jacks' && legged ? EXPH : 0;
+    KIT = kitBag || null; AIR = pose === 'jump' && legged;
     c.save(); c.translate(x, y); c.scale(s * dir, s);
     if (WALK) c.translate(0, id === 'pip' ? -Math.abs(Math.sin(STEP)) * 3.2 : -Math.abs(Math.cos(STEP)) * (run ? 1.6 : 0.8));
     if (BEND) c.translate(0, BEND * 5.5);
@@ -1216,7 +1235,7 @@
     c.lineJoin = 'round'; c.lineCap = 'round';
     ((OUTFIT === 'gym' && GYM_DRAW[id]) || CREW_DRAW[id] || CREW_DRAW.vijay)(c, t, pose);
     c.restore();
-    WALK = pW; STEP = pS; OUTFIT = pO; EXPH = pE; BEND = pB; SPREAD = pSp;
+    WALK = pW; STEP = pS; OUTFIT = pO; EXPH = pE; BEND = pB; SPREAD = pSp; KIT = pK; AIR = pA;
   }
 
   /* ------------------------------------------------------------ pixel mode */
@@ -1392,7 +1411,7 @@
   var W = 0, H = 0, DPR = 1, zoom = 1, quality = 1;
   var zoomBase = 1, zoomMul = 1, zoomTo = 1;   // the camera zooms in when you arrive somewhere
   var arrival = null, walker = null;            // the arrival scene, and the crew member who goes ashore
-  var ship = { x: 1420, y: 1580, h: -0.5, v: 0, vx: 0, vy: 0, turn: 0, heel: 0, brace: 0, wheel: 0, step: 0, dir: 1, wake: [], route: [] };
+  var ship = { x: 1420, y: 1580, h: -0.5, v: 0, vx: 0, vy: 0, turn: 0, heel: 0, brace: 0, wheel: 0, step: 0, z: 0, vz: 0, dir: 1, wake: [], route: [] };
   var cam = { x: ship.x, y: ship.y };
   var auto = null;                  // autopilot target {x, y, isle, fast}
   var keys = {};
@@ -1420,7 +1439,7 @@
     land: doc.getElementById('land'), landName: doc.getElementById('land-name'),
     compass: doc.getElementById('compass'), needle: doc.getElementById('needle'), nextName: doc.getElementById('next-name'), nextDist: doc.getElementById('next-dist'),
     foundN: doc.getElementById('found-n'), foundOf: doc.getElementById('found-of'), foundBar: doc.getElementById('found-bar'),
-    hint: doc.getElementById('hint'), toast: doc.getElementById('toast'),
+    hint: doc.getElementById('hint'), jump: doc.getElementById('jump'), toast: doc.getElementById('toast'),
     crewBtn: doc.getElementById('open-crew'), crewBadge: doc.getElementById('crew-badge'),
     styleBtn: doc.getElementById('toggle-style'), styleLabel: doc.getElementById('style-label'),
     arrive: doc.getElementById('arrive'), arriveKick: doc.getElementById('arrive-kick'), arriveTitle: doc.getElementById('arrive-title'),
@@ -1431,21 +1450,26 @@
   el.foundOf.textContent = TOUR.length;
 
   /* ------------------------------------------------------------- geometry */
-  function margin(th) { return G.margin(th); }   // how far the ship or the lifter keeps from a place, by direction
+  // How far the ship or the lifter keeps from a place, by direction. Behind a place it is as far as its
+  // tallest part reaches up the screen, so nobody ends up hidden behind a tower or a rack.
+  function margin(th, is) {
+    var m = G.margin(th), up = -Math.sin(th);
+    return up <= 0.2 ? m : Math.max(m, lerp(m, (is.back || 0) / SQ + 8, clamp((up - 0.2) / 0.5, 0, 1)));
+  }
   function edge(is, th) { return is.shape.f(th) * (is.ek || (is.rock ? 1.04 : 1.1)); }
   function relTh(is, x, y) { return Math.atan2((y - is.y) / SQ, x - is.x); }
   function distSq(is, x, y) { return Math.hypot(x - is.x, (y - is.y) / SQ); }
   function dockPoint(is, fromX, fromY) {
     var th = relTh(is, fromX, fromY);
     if (G.dockTh) th = G.dockTh(th);
-    var rr = edge(is, th) + margin(th) + 26;
+    var rr = edge(is, th) + margin(th, is) + 26;
     return { x: is.x + Math.cos(th) * rr, y: is.y + Math.sin(th) * rr * SQ };
   }
   function headingTo(x, y) { return Math.atan2((y - ship.y) / SQ, x - ship.x); }
   function nearIsle() {
     var best = null, bd = 1e9;
     ISLES.forEach(function (is) {
-      var th = relTh(is, ship.x, ship.y), d = distSq(is, ship.x, ship.y) - edge(is, th) - margin(th);
+      var th = relTh(is, ship.x, ship.y), d = distSq(is, ship.x, ship.y) - edge(is, th) - margin(th, is);
       if (d < G.near && d < bd) { bd = d; best = is; }
     });
     return best;
@@ -1504,7 +1528,7 @@
     if (!init) { resize(true); drawPortraits(); toast(STYLE_NAME[st] + '. Press P for ' + STYLE_NAME[nx].toLowerCase() + '.'); }
   }
   function setCrew(id, init) {
-    if (!CREW[id]) id = 'vijay';
+    if (!CREW.hasOwnProperty(id)) id = 'vijay';
     crewId = id;
     var r = doc.querySelector('input[name="crew"][value="' + id + '"]'); if (r) r.checked = true;
     try { localStorage.setItem('uptime.crew', id); } catch (e) { }
@@ -1660,12 +1684,20 @@
     if (mode !== 'sail') return;
     if (k) { keys[k] = 1; e.preventDefault(); return; }
     var onButton = e.target && e.target.closest && e.target.closest('button, a, input');
+    if (e.code === 'Space' && G.jump && !onButton) { if (!e.repeat) G.jump(); dropHint(); e.preventDefault(); return; }
     if (e.code === 'KeyE' || ((e.code === 'Enter' || e.code === 'Space') && !onButton)) {
       var n = nearIsle(); if (n) { startArrival(n.id); e.preventDefault(); }
     }
   });
   addEventListener('keyup', function (e) { var k = KEYMAP[e.code]; if (k) keys[k] = 0; });
   addEventListener('blur', function () { keys = {}; });
+
+  // On touch the jump button acts on the press, not the release. Keyboard presses arrive as a click.
+  function tapJump() { if (mode === 'sail' && G.jump) { G.jump(); dropHint(); } }
+  el.jump.addEventListener('pointerdown', function (e) { e.preventDefault(); tapJump(); });
+  el.jump.addEventListener('click', function (e) { if (e.detail === 0) tapJump(); });
+  // A chip clicked with the mouse gives focus back, so Space jumps instead of pressing it again.
+  [].forEach.call(doc.querySelectorAll('.hud-btns button'), function (b) { b.addEventListener('click', function (e) { if (e.detail > 0) b.blur(); }); });
 
   var pressing = false;
   function toWorld(cx, cy) { return { x: (cx - W / 2) / zoom + cam.x, y: (cy - H / 2) / zoom + cam.y }; }
@@ -1694,9 +1726,15 @@
   function dropHint() { if (hintShown) { hintShown = false; el.hint.classList.add('gone'); } }
   function sailTo(id) {
     var is = byId[id]; if (!is) return;
-    var p = dockPoint(is, ship.x, ship.y);
-    auto = { x: p.x, y: p.y, isle: id, fast: Math.hypot(p.x - ship.x, p.y - ship.y) > 700, born: T };
+    var p = dockPoint(is, ship.x, ship.y), via = G.booth ? wayRound(is) : null;
+    auto = { x: p.x, y: p.y, isle: id, fast: Math.hypot(p.x - ship.x, p.y - ship.y) > 700, born: T, via: via };
     dropHint();
+  }
+  // Stations are entered from the front. Coming from behind, walk round the nearer side first.
+  function wayRound(is) {
+    var dx = ship.x - is.x, side = is.r + 95;
+    if (ship.y > is.y + edge(is, Math.PI / 2) * SQ || Math.abs(dx) > side) return null;
+    return { x: is.x + (dx < 0 ? -side : side), y: is.y + 20 };
   }
   function startSailing() {
     if (mode !== 'intro') return;
@@ -1709,17 +1747,19 @@
   // Arriving: the camera zooms in, at sea one of the crew goes ashore, in the gym the lifter does the station's exercise.
   // A card says where you are (and, in the gym, how to do the exercise). Then the panel opens with the work.
   function sharpen(is) {
-    if (pixel) return;   // pixel sprites must match the small buffer
+    if (pixel) { paintIsle(is); return; }   // pixel sprites must match the small buffer
     var s0 = spriteScale; spriteScale = Math.min(5, s0 * Math.max(zoomTo, 1.2)); paintIsle(is); spriteScale = s0;
   }
-  function startArrival(id) {
+  function startArrival(id, docked) {
     var is = byId[id]; if (!is) return;
+    if (G.booth && !docked && !reduceMotion && Math.sin(relTh(is, ship.x, ship.y)) < 0.35) { sailTo(id); return; }   // walk round to the front first
     if (reduceMotion || !G.arrival) { openIsle(id); return; }
     if (mode === 'chart') closeChart(true);
-    var first = !visited[id], a = G.arrival(is);
+    var first = !visited[id], a = G.arrival(is, first);
     mode = 'arrive'; auto = null; keys = {};
-    arrival = { id: id, t0: T, dur: G.arriveDur[first ? 0 : 1], reps: a.reps || 0, status: a.status };
-    zoomTo = W > 760 ? G.arriveZoom : G.arriveZoom * 0.9; sharpen(is);
+    if (G.enter) G.enter(is);
+    var lead = a.reps ? G.lead() : 0;   // the walk in comes before the first rep
+    arrival = { id: id, t0: T, dur: a.reps ? lead + a.reps * a.per + 0.25 : G.arriveDur[first ? 0 : 1], reps: a.reps, per: a.per, lead: lead, status: a.status };
     if (G.ashore) {
       var th = relTh(is, ship.x, ship.y), r = edge(is, th) * 0.4;
       walker = { is: is, fx: ship.x, fy: ship.y, tx: is.x + Math.cos(th) * r, ty: is.y + Math.sin(th) * r * SQ, t0: T, dur: 1.6 };
@@ -1732,14 +1772,30 @@
     el.arriveBar.style.width = '0%';
     arriveTick();
     el.arrive.hidden = false; el.land.hidden = true; lastNear = null; html.classList.add('arriving');
+    framePlace(is);
+    sharpen(is);
     setTimeout(function () { if (mode === 'arrive') el.arriveGo.focus({ preventScroll: true }); }, 40);
+  }
+  // Fit the whole place between the top controls and the card (or, in the gym, beside the open panel).
+  var shot = null;
+  function framePlace(is) {
+    var D = edge(is, Math.PI / 2) * SQ, up = D + is.back + 14, down = D + is.h + 14, wide = W > 760, half = is.r + 25;
+    if (!G.booth) { up = Math.max(up, is.y - ship.y + 110); down = Math.max(down, ship.y - is.y + 34); half = Math.max(is.r * 1.2, Math.abs(ship.x - is.x) + 70); }   // the ship waits outside, keep it in the picture
+    var x0 = 0, x1 = W, y0 = wide ? 76 : 60, y1 = H - 20, most = G.arriveZoom;
+    if (mode === 'arrive') y1 = H - el.arrive.offsetHeight - 44;
+    else if (wide) { x1 = W - el.panel.offsetWidth; y1 = H - 90; most = G.panelZoom; }
+    else { y1 = Math.max(y0 + 80, H - el.panel.offsetHeight - 8); most = G.panelZoom; }
+    zoomTo = clamp(Math.min((y1 - y0) / (up + down), (x1 - x0 - 24) / (half * 2)) / zoomBase, 0.4, most);
+    shot = { x: is.x, y: is.y + (down - up) / 2, sx: W / 2 - (x0 + x1) / 2, sy: H / 2 - (y0 + y1) / 2 };
   }
   function arriveTick() {
     if (!arrival) return;
-    var p = clamp((T - arrival.t0) / arrival.dur, 0, 1);
+    var a = arrival, on = T - a.t0, p = clamp(on / a.dur, 0, 1), say;
+    if (!a.reps) say = a.status.split('|')[p < 0.55 ? 0 : 1];
+    else if (on < a.lead) say = 'Get set';
+    else say = a.status.replace('{n}', Math.min(a.reps, 1 + Math.floor((on - a.lead) / a.per))).replace('{of}', a.reps);
     el.arriveBar.style.width = (p * 100).toFixed(1) + '%';
-    el.arriveStatus.textContent = arrival.reps ? arrival.status.replace('{n}', Math.min(arrival.reps, 1 + Math.floor(p * arrival.reps))).replace('{of}', arrival.reps)
-      : arrival.status.split('|')[p < 0.55 ? 0 : 1];
+    el.arriveStatus.textContent = say;
   }
   function finishArrival() {
     if (mode !== 'arrive' || !arrival) return;
@@ -1748,6 +1804,7 @@
   }
   function cancelArrival() {
     if (mode !== 'arrive') return;
+    if (G.leave) G.leave();
     el.arrive.hidden = true; arrival = null; walker = null; zoomTo = 1; mode = 'sail'; html.classList.remove('arriving');
   }
   var lastFocus = null;
@@ -1755,8 +1812,7 @@
     var is = byId[id]; if (!is) return;
     if (mode === 'chart') closeChart(true);
     if (mode === 'arrive') { el.arrive.hidden = true; arrival = null; html.classList.remove('arriving'); }
-    zoomTo = G.panelZoom ? (W > 760 ? G.panelZoom : G.panelZoom * 0.9) : 1;
-    if (zoomTo > 1) sharpen(is);
+    if (G.enter) G.enter(is, true);   // opened straight from a link or the map: already in place
     if (mode === 'intro') { el.intro.hidden = true; }
     mode = 'panel'; openId = id; auto = null; keys = {};
     lastFocus = doc.activeElement;
@@ -1777,6 +1833,8 @@
     var nx = nextIsle();
     el.panelNext.textContent = nx ? G.text.go + ' ' + nx.name : G.text.home;
     el.panel.hidden = false;
+    if (G.booth) framePlace(is); else zoomTo = W > 760 ? G.panelZoom : G.panelZoom * 0.9;
+    sharpen(is);
     el.land.hidden = true;
     setTimeout(function () { el.panelClose.focus({ preventScroll: true }); }, 30);
     try { history.replaceState(null, '', '#' + id); } catch (e) { }
@@ -1789,6 +1847,7 @@
   }
   function closePanel() {
     if (mode !== 'panel') return;
+    if (G.leave) G.leave();
     el.panel.hidden = true; mode = 'sail'; openId = null; walker = null; zoomTo = 1;
     try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { }
     if (lastFocus && lastFocus.focus && lastFocus !== doc.body) lastFocus.focus({ preventScroll: true });
@@ -1914,19 +1973,23 @@
     var steering = mode === 'sail', want = null, thr = 0, top = G.maxv, fast = false;
     if (steering && (ix || iy)) { want = Math.atan2(iy, ix); thr = 1; auto = null; dropHint(); }
     else if (steering && auto) {
-      var dx = auto.x - ship.x, dy = auto.y - ship.y, d = Math.hypot(dx, dy);
+      if (auto.via && Math.hypot(auto.via.x - ship.x, auto.via.y - ship.y) < 50) auto.via = null;
+      var goal = auto.via || auto, dx = goal.x - ship.x, dy = goal.y - ship.y, d = Math.hypot(dx, dy) || 1;
+      // held up by something for a while: use the place if it is in reach, otherwise give up
+      if (auto.lx === undefined || Math.hypot(ship.x - auto.lx, ship.y - auto.ly) > 14) { auto.lx = ship.x; auto.ly = ship.y; auto.lt = T; }
+      var held = T - auto.lt > 0.7;
       fast = !!auto.fast; top = G.maxv * (fast ? 1.7 : 1);
-      var near = auto.isle && d < 160 && nearIsle() === byId[auto.isle];
-      if (T - auto.born > 30) auto = null;
+      var near = auto.isle && !auto.via && (d < (G.booth ? 26 : 160) || held) && nearIsle() === byId[auto.isle];
+      if (T - auto.born > 30 || (held && (auto.tries || 0) > 5)) auto = null;
       else if ((!auto.isle && d < 36) || near) {
         var arrived = auto.isle; auto = null;
-        if (arrived) startArrival(arrived);
+        if (arrived) startArrival(arrived, true);
       } else {
         var tx = dx / d, ty = dy / d;
         // steer round islands that are in the way
         ISLES.forEach(function (is) {
           if (is.id === auto.isle) return;
-          var th = relTh(is, ship.x, ship.y), gap = distSq(is, ship.x, ship.y) - edge(is, th) - margin(th);
+          var th = relTh(is, ship.x, ship.y), gap = distSq(is, ship.x, ship.y) - edge(is, th) - margin(th, is);
           if (gap < 220) {
             var nx = Math.cos(th), ny = Math.sin(th), push = (220 - gap) / 220;
             var gx = -ny, gy = nx;
@@ -1935,9 +1998,23 @@
             if (into > 0) { tx += nx * into * push * 1.1 + gx * push * 0.7; ty += ny * into * push * 1.1 + gy * push * 0.7; }
           }
         });
+        // and round the small things: rocks and the serpent at sea, kit and robots in the gym
+        var clear = G.booth ? 60 : 130;
+        G.obstacles().forEach(function (o) {
+          var ox = ship.x - o.x, oy = (ship.y - o.y) / SQ, od = Math.hypot(ox, oy) || 1, gap = od - o.r;
+          if (gap > clear || d < 60) return;
+          ox /= od; oy /= od;
+          var into = -(tx * ox + ty * oy), push = clamp((clear - gap) / clear, 0, 1), gx = -oy, gy = ox;
+          if (into <= 0) return;
+          if (tx * gx + ty * gy < 0) { gx = -gx; gy = -gy; }
+          tx += ox * into * push + gx * push * 0.9; ty += oy * into * push + gy * push * 0.9;
+        });
         want = Math.atan2(ty / SQ, tx);
-        thr = Math.min(1, d / 260);
-        if (d < 300 && Math.abs(angDiff(want, ship.h)) > 1.2) thr *= 0.45;   // tight turn near the target: ease off rather than circle
+        // wedged in a corner: step off to one side for a moment, then the other
+        if (held && !(auto.dodge > T)) { auto.tries = (auto.tries || 0) + 1; auto.dodge = T + 0.7 + auto.tries * 0.2; auto.side = auto.tries % 2 ? 1 : -1; auto.lt = T; }
+        if (auto.dodge > T) want += 1.7 * auto.side;
+        thr = auto.via ? 1 : Math.min(1, d / (G.booth ? 90 : 260));
+        if (!G.booth && d < 300 && Math.abs(angDiff(want, ship.h)) > 1.2) thr *= 0.45;   // tight turn near the target: ease off rather than circle
       }
     }
     G.move(dt, want, thr, top, fast);
@@ -1947,10 +2024,10 @@
     ISLES.forEach(function (is) {
       // the bow sticks out ahead of the centre, so keep further off when pointing at the shore
       var th = relTh(is, ship.x, ship.y), bow = Math.max(0, -Math.cos(ship.h - th)) * G.bow;
-      var lim = edge(is, th) + margin(th) + bow, d = distSq(is, ship.x, ship.y);
+      var lim = edge(is, th) + margin(th, is) + bow, d = distSq(is, ship.x, ship.y);
       if (d < lim) { ship.x = is.x + Math.cos(th) * lim; ship.y = is.y + Math.sin(th) * lim * SQ; hit = true; }
     });
-    if (G.collide && G.collide()) hit = true;
+    if (G.collide && G.collide(dt)) hit = true;
     if (hit) ship.v *= Math.exp(-dt * 2.5);
     ship.x = clamp(ship.x, 80, WORLD.w - 80); ship.y = clamp(ship.y, 140, WORLD.h - 60);
     if (G.trail) G.trail(dt);
@@ -1959,13 +2036,8 @@
 
     // camera: lead the ship a little, and slide over when a panel covers part of the screen
     var ox = 0, oy = 0, fx = ship.x, fy = ship.y - G.camLift;
-    if (mode === 'arrive' && arrival && byId[arrival.id]) {
-      // frame the place and whoever is busy there, above the card
-      var ai = byId[arrival.id], wgt = G.ashore ? 0.7 : 0.4;
-      fx = ai.x * wgt + ship.x * (1 - wgt); fy = (ai.y - ai.h - ai.tall * 0.25) * wgt + (ship.y - G.camLift) * (1 - wgt);
-      oy = (W > 760 ? H * 0.06 : H * 0.16) / zoom;
-    }
-    if (mode === 'panel' && byId[openId]) {
+    if (shot && (mode === 'arrive' || (mode === 'panel' && G.booth))) { fx = shot.x; fy = shot.y; ox = shot.sx / zoom; oy = shot.sy / zoom; }
+    else if (mode === 'panel' && byId[openId]) {
       var oi = byId[openId]; fx = (oi.x + ship.x) / 2; fy = (oi.y - oi.h - 30 + ship.y) / 2;
       if (W > 760) ox = Math.min(470, W) / 2 / zoom; else oy = H * 0.36 / zoom;
     }
@@ -2229,8 +2301,9 @@
     });
     if (G.props) G.props(ctx, items, t, x0, y0, x1, y1);
     if (walker) items.push([walker.is.y + 0.5, function () { drawWalker(t); }]);
-    items.push([ship.y, function () {
-      ctx.save(); ctx.translate(ship.x, ship.y); G.drawAvatar(ctx, t, ship, walker ? null : crewId, G.pose()); ctx.restore();
+    var at = G.at ? G.at() : ship;   // the lifter can be up on a station while the ground position stays outside
+    items.push([at.y, function () {
+      ctx.save(); ctx.translate(at.x, at.y); G.drawAvatar(ctx, t, ship, walker ? null : crewId, G.pose()); ctx.restore();
       if (G.afterAvatar) G.afterAvatar(ctx, t);
     }]);
     items.sort(function (a, b) { return a[0] - b[0]; });
@@ -2333,11 +2406,21 @@
     var heelT = clamp(ship.turn * ship.v / MAXV * 0.16 - Math.sin(rel) * 0.07 * (0.3 + ship.v / MAXV), -0.22, 0.22);
     ship.heel += (heelT - ship.heel) * (1 - Math.exp(-dt * 2));
   }
+  // The hull is long, so check it at the bow, amidships and at the stern, not only at its centre.
+  var HULL_AT = [56 * K, 18 * K, -20 * K, -52 * K], HULL_R = 15 * K;
+  var SEA_SOLID = ROCKS.map(function (r) { return { x: r.x, y: r.y, r: 36 * r.s }; }).concat(
+    [-150, -80, -10, 78].map(function (x) { return { x: SERPENT.x + x, y: SERPENT.y + 2, r: 30 }; }));   // three humps and the neck
+  function seaObstacles() { return SEA_SOLID; }
   function seaCollide() {
-    var hit = false;
-    ROCKS.forEach(function (r) {
-      var dx = ship.x - r.x, dy = ship.y - r.y, d = Math.hypot(dx, dy), lim = 46 * r.s + 30;
-      if (d < lim && d > 0.01) { ship.x = r.x + dx / d * lim; ship.y = r.y + dy / d * lim; hit = true; }
+    var hit = false, ch = Math.cos(ship.h), sh = Math.sin(ship.h) * SQ;
+    HULL_AT.forEach(function (o) {
+      // push the ship so this part of the hull is lim away from the middle of whatever it touched
+      function off(it, lim) {
+        var x = ship.x + ch * o, y = ship.y + sh * o, th = relTh(it, x, y), by = lim(th) + HULL_R - distSq(it, x, y);
+        if (by > 0) { ship.x += Math.cos(th) * by; ship.y += Math.sin(th) * by * SQ; hit = true; }
+      }
+      SEA_SOLID.forEach(function (r) { off(r, function () { return r.r; }); });
+      ISLES.forEach(function (is) { off(is, function (th) { return edge(is, th); }); });
     });
     return hit;
   }
@@ -2379,7 +2462,7 @@
     above: function (c, t) { drawGulls(t, false); },
     overlay: function () { drawClouds(); },
     drawAvatar: function (c, t, s, crew, pose) { drawShip(c, t, s, crew, pose); },
-    pose: shipPose, move: seaMove, collide: seaCollide, trail: seaTrail,
+    pose: shipPose, move: seaMove, collide: seaCollide, obstacles: seaObstacles, trail: seaTrail,
     ashore: true, arriveDur: [3.2, 1.8], arriveZoom: 1.9, panelZoom: 1.45,
     arrival: function (is) {
       var lo = is.sec.querySelector('.lore');
@@ -2415,11 +2498,12 @@
     doc: doc, SQ: SQ, OL: OL, WORLD: WORLD, TOUR: TOUR, ship: ship,
     rng: rng, hash: hash, clamp: clamp, lerp: lerp, trace: trace, angDiff: angDiff,
     fs: fs, rect: rect, puffs: puffs, bush: bush, robot: robot, crate: crate, dot: dot, limb: limb, softBlob: softBlob,
-    drawCrew: drawCrew,
+    drawCrew: drawCrew, spd: SPD, barY: function () { return BARY; }, still: reduceMotion,
+    now: function () { return T; }, repaint: sharpen,
     lwk: function () { return LWK; },
     st: function () { return { mode: mode, near: lastNear, auto: auto, pixel: pixel, anime: anime, style: style, crew: crewId, visited: visited, at: arrival ? arrival.id : openId }; }
   };
-  var WORLDS = { sea: SEA, gym: null };
+  var WORLDS = Object.create(null); WORLDS.sea = SEA;
 
   // Words on the page that change with the world live in data-gym attributes; the sea text is kept in data-sea.
   function applyTexts() {
@@ -2447,6 +2531,8 @@
     var nw = WORLDS[id] || SEA;
     if (!init && nw === G) return;
     if (G && !init) saveTrip();
+    if (G && G.reset) G.reset();
+    shot = null;
     G = nw; OUTFIT = G.outfit;
     html.setAttribute('data-world', G.id);
     buildPlaces();
@@ -2481,7 +2567,7 @@
     addEventListener('pagehide', saveTrip);
     addEventListener('beforeunload', saveTrip);
 
-    var hashId = decodeURIComponent(location.hash.slice(1));
+    var hashId = location.hash.slice(1);   // ids are plain words, and decoding a broken link would throw
     var sailing = false;
     try { sailing = sessionStorage.getItem('uptime.sailing') === '1'; } catch (e) { }
     if (q.get('intro') === '1') sailing = false;
@@ -2499,7 +2585,8 @@
       else setTimeout(function () { el.setSail.focus({ preventScroll: true }); }, 60);
     }
     if (q.get('chart') === '1') openChart();
-    if (q.get('debug') === '1') window.__uptime = { ship: ship, sailTo: sailTo, auto: function () { return auto; }, mode: function () { return mode; } };
+    if (q.get('debug') === '1') window.__uptime = { ship: ship, sailTo: sailTo, auto: function () { return auto; }, mode: function () { return mode; },
+      isles: function () { return ISLES; }, rocks: ROCKS, serpent: SERPENT, obst: function () { return G.obstacles(); }, step: function (n, dt) { for (var i = 0; i < n; i++) { T += dt; update(dt); } } };
     requestAnimationFrame(function (n) { last = n; requestAnimationFrame(frame); });
   }
 
