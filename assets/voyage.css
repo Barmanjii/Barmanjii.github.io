@@ -63,7 +63,6 @@ html:not(.sea) .game { display: none; }
 .chip:hover { transform: translateY(-1px); text-decoration: none; }
 .chip svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linejoin: round; }
 .chip kbd { font-size: 0.65rem; padding: 0 4px; }
-.chip.ink { background: var(--ink); color: var(--paper); }
 .chip .badge { width: 26px; height: 26px; margin-left: -5px; border: 1.5px solid var(--ink); border-radius: 7px; background: var(--paper-2); }
 .chip .ic-paint { display: none; }
 
@@ -291,7 +290,6 @@ html[data-world=gym] .game .go:hover { background: #343a42; }
   .hud-btns { flex-direction: column; align-items: flex-end; }
   .chip { height: 36px; padding: 0 10px; font-size: 0.8rem; }
   .chip span, .chip kbd { display: none; }
-  .chip.ink span { display: inline; }
   .hint { display: none; }
   .jump { min-height: 56px; min-width: 56px; justify-content: center; border-radius: 50%; padding: 0; }
   .jump span, .jump kbd { display: none; }
@@ -335,7 +333,6 @@ html[data-world=gym] .game .go:hover { background: #343a42; }
 html.pixel .game { --pirate: "Pixelify Sans", "Courier New", monospace; --chunk: 3px 3px 0 var(--ink); --wood: #5a3419; --wood-2: #b86f50; --cream: #fbe9c2; }
 html.pixel .game :is(.plate, .chip, .compass, .btn, .x, .land, .toast, .hint, kbd, .keys li, .chart-list button, .chart-list .tick, .chart-map, .found i, .opt canvas, .chip .badge, .chips li, .steps li, .skills div, .tags li, .go, .poster-pic, .status) { border-radius: 0; }
 html.pixel .game :is(.plate, .chip, .compass, .hint, .toast) { border-color: var(--wood); background-color: var(--cream); box-shadow: 3px 3px 0 var(--wood); }
-html.pixel .game .chip.ink { background: var(--wood); color: var(--cream); }
 html.pixel .game .toast { background: var(--gold); }
 html.pixel .game :is(.intro-card, .chart-card) { border-radius: 0; border: 4px solid var(--wood); background: var(--cream); box-shadow: 0 0 0 4px var(--wood-2), 0 0 0 8px var(--wood), 10px 14px 0 8px rgba(20, 12, 6, 0.35); }
 html.pixel .game .panel { background: var(--cream); border-left: 6px solid var(--wood); box-shadow: -6px 0 0 var(--wood-2), -10px 0 0 var(--wood); }
