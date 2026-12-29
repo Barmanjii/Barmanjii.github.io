@@ -139,13 +139,14 @@ window.UptimeGym = function (k) {
       }
     },
     'two-regions': {
-      over: function (c, is) {      // the rack's front posts, in front of the lifter
-        var yf = dpt(is) * 0.3, x = -70, half = 42, hh = 138;
+      front: function (c, is, x, col, n) {   // the front posts of one rack, with its region badge
+        var yf = dpt(is) * 0.3, half = 42, hh = 138;
         post(c, x - half, yf, hh, 8, STEEL); post(c, x + half, yf, hh, 8, STEEL);
         c.beginPath(); c.rect(x - half - 4, yf - hh - 6, half * 2 + 8, 7); fs(c, STEEL, 1.3);
-        c.beginPath(); c.arc(x, yf - hh - 22, 11, 0, TAU); fs(c, '#3a73c4', 1.4);
-        txt(c, '1', x, yf - hh - 21, 16, '#fff');
+        c.beginPath(); c.arc(x, yf - hh - 22, 11, 0, TAU); fs(c, col, 1.4);
+        txt(c, n, x, yf - hh - 21, 16, '#fff');
       },
+      over: function (c, is) { ST['two-regions'].front(c, is, -70, '#3a73c4', '1'); },
       paint: function (c, is) {
         var D = dpt(is), yb = -D * 0.5, yf = D * 0.3, ym = (yb + yf) / 2, hh = 138;
         [[-70, '#3a73c4'], [70, '#c8372d']].forEach(function (rk) {
@@ -154,10 +155,7 @@ window.UptimeGym = function (k) {
           c.beginPath(); c.rect(x - half - 4, yb - hh - 6, half * 2 + 8, 7); fs(c, SLATE, 1.3);
           line(c, x - half, yb - hh, x - half, yf - hh, OL, 4); line(c, x + half, yb - hh, x + half, yf - hh, OL, 4);
           if (rk[0] > 0 || !using(is)) barbell(c, x, ym - 92, 60, 18, rk[1]);
-          post(c, x - half, yf, hh, 8, STEEL); post(c, x + half, yf, hh, 8, STEEL);
-          c.beginPath(); c.rect(x - half - 4, yf - hh - 6, half * 2 + 8, 7); fs(c, STEEL, 1.3);
-          c.beginPath(); c.arc(x, yf - hh - 22, 11, 0, TAU); fs(c, rk[1], 1.4);                 // a region badge on top
-          txt(c, rk[0] < 0 ? '1' : '2', x, yf - hh - 21, 16, '#fff');
+          ST['two-regions'].front(c, is, x, rk[1], rk[0] < 0 ? '1' : '2');
         });
         cube(c, -18, D * 0.62, 36, 26, 14, SLATE, DARK);                                     // plates between the racks
         plate(c, -6, D * 0.62 - 30, 16, DARK, 8); plate(c, 6, D * 0.62 - 28, 14, '#3a73c4', 8);
@@ -194,6 +192,7 @@ window.UptimeGym = function (k) {
     },
     'gateway': {
       over: function (c, is, at) {  // the cables run from the pulleys to the bar in your hands
+        if (at.walking) return;
         var yb = -dpt(is) * 0.3, y = at.y + k.barY() * SCALE;
         [-1, 1].forEach(function (s) { line(c, s * 40, yb - 163, at.x + s * 27, y, DARK, 1.6); });
       },
@@ -635,10 +634,10 @@ window.UptimeGym = function (k) {
   // Everything loose on the floor is solid. ht is how high you must be to clear it in a jump.
   var HT = { kb: 28, cone: 26, ball: 24, roller: 14, plant: 48, bottle: 29, plates: 18 };
   var SOLID = DECO.map(function (d) { return { x: d.x, y: d.y, r: 20 * d.s + 16, ht: HT[d.type] * d.s * 0.6 }; });
-  var BOT_SOLID = BOTS.map(function () { return { x: 0, y: 0, r: 33, ht: 12 }; });
+  var BOT_SOLID = BOTS.map(function () { return { x: 0, y: 0, r: 33, ht: 12 }; }), ALL_SOLID = SOLID.concat(BOT_SOLID);
   function obstacles() {
     BOTS.forEach(function (b, i) { var p = botPos(b); BOT_SOLID[i].x = p.x; BOT_SOLID[i].y = p.y; });
-    return SOLID.concat(BOT_SOLID);
+    return ALL_SOLID;
   }
   function collide(dt) {
     var s = k.ship, hit = false, most = 700 * dt;   // slide out if you land on something, never snap
@@ -673,7 +672,6 @@ window.UptimeGym = function (k) {
   function jump() { if (!V) asked = k.now(); }
   function tick(dt) {
     var s = k.ship, now = k.now();
-    s.z = s.z || 0; s.vz = s.vz || 0;
     if (!s.z && !s.vz && now - asked < 0.13 && !V) { s.vz = UP; asked = -9; DUST = { x: s.x, y: s.y, t: now, r: 14 }; }
     if (s.z || s.vz) {
       s.z += s.vz * dt - GRAV * dt * dt / 2; s.vz -= GRAV * dt;
@@ -717,26 +715,28 @@ window.UptimeGym = function (k) {
     if (s.z > 0) return 'jump';
     return s.v > 15 ? 'walk' : 'idle';
   }
-  function drawAvatar(c, t, s, crew, p) {
-    if (V) {
-      var a = at(), x = EX[V.is.id], sp = k.spd[x.pose], to = V.is.x + spot(V.is).x - V.x;
-      c.save(); c.translate(0, -a.lift);
-      c.fillStyle = 'rgba(20,20,25,.28)'; c.beginPath(); c.ellipse(0, 0, 18, 6.5, 0, 0, TAU); c.fill();
-      if (p === 'walk') k.drawCrew(c, crew, 0, 0, SCALE, t, p, Math.abs(to) < 12 ? s.dir || 1 : (to > 0) === !V.out ? 1 : -1, (t - V.t0) * 14, 'gym');
-      // start every rep from the resting position, so the count and the movement agree
-      else k.drawCrew(c, crew, 0, 0, SCALE, clock() + (sp ? (16 - 0.5) * Math.PI / sp : 0), p, 1, 0, 'gym', x.kit);
-      c.restore();
-      if (x.over && (a.in || a.gy < dpt(V.is) * 0.25)) {
-        c.save(); c.translate(-a.x + V.is.x, -a.y + V.is.y - V.is.h);
-        if (V.is.id !== 'gateway' || p !== 'walk') ST[V.is.id].over(c, V.is, { x: a.gx, y: a.gy });
-        c.restore();
-      }
-      return;
+  function drawVisit(c, t, s, crew, p) {
+    var is = V.is, x = EX[is.id], a = at(), sp = k.spd[x.pose], walking = p === 'walk';
+    c.save(); c.translate(0, -a.lift);
+    c.fillStyle = 'rgba(20,20,25,.28)'; c.beginPath(); c.ellipse(0, 0, 18, 6.5, 0, 0, TAU); c.fill();
+    if (walking) {
+      var to = is.x + spot(is).x - V.x, dir = Math.abs(to) < 12 ? s.dir : (to > 0) === !V.out ? 1 : -1;
+      k.drawCrew(c, crew, 0, 0, SCALE, t, p, dir, (t - V.t0) * 14, 'gym');
     }
-    var z = s.z || 0, f = 1 - Math.min(0.45, z / 160), sq = k.still ? 0 : Math.max(0, 1 - (k.now() - landed) / 0.16);
+    // start every rep from the resting position, so the count and the movement agree
+    else k.drawCrew(c, crew, 0, 0, SCALE, clock() + (sp ? 15.5 * Math.PI / sp : 0), p, 1, 0, 'gym', x.kit);
+    c.restore();
+    if (!x.over || a.gy >= dpt(is) * 0.25 && !a.in) return;
+    c.save(); c.translate(is.x - a.x, is.y - a.y - is.h);
+    ST[is.id].over(c, is, { x: a.gx, y: a.gy, walking: walking });
+    c.restore();
+  }
+  function drawAvatar(c, t, s, crew, p) {
+    if (V) { drawVisit(c, t, s, crew, p); return; }
+    var z = s.z, f = 1 - Math.min(0.45, z / 160), sq = k.still ? 0 : Math.max(0, 1 - (k.now() - landed) / 0.16);
     c.fillStyle = 'rgba(60,40,20,.24)'; c.beginPath(); c.ellipse(0, 0, 18 * f, 6.5 * f, 0, 0, TAU); c.fill();
     c.save(); c.translate(0, -z); c.scale(1 + sq * 0.1, 1 - sq * 0.12);
-    k.drawCrew(c, crew, 0, 0, SCALE, t, p, s.dir || 1, s.step, 'gym');
+    k.drawCrew(c, crew, 0, 0, SCALE, t, p, s.dir, s.step, 'gym');
     c.restore();
   }
   function preview(c, w, h, t) {
@@ -766,7 +766,7 @@ window.UptimeGym = function (k) {
     booth: true, enter: enter, leave: leave, at: at, lead: function () { return V ? V.dur : 0; }, jump: jump, tick: tick,
     reset: function () { var s = k.ship; V = null; DUST = null; asked = landed = -9; s.z = s.vz = 0; },
     drawAvatar: drawAvatar, pose: pose, move: move, preview: preview,
-    arriveDur: [4.4, 2.4], arriveZoom: 1.6, panelZoom: 1.3,
+    arriveZoom: 1.6, panelZoom: 1.3,
     arrival: function (is, first) { var x = EX[is.id]; return { kick: is.name, title: x.name, cues: x.cues, reps: first ? x.reps : Math.ceil(x.reps / 2), per: x.per, status: x.status || (x.word || 'Rep') + ' {n} of {of}' }; },
     labelFont: function (size) { return '400 ' + (size + 4) + 'px "Bebas Neue", Archivo, sans-serif'; },
     chart: {

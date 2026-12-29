@@ -1411,7 +1411,7 @@
   var W = 0, H = 0, DPR = 1, zoom = 1, quality = 1;
   var zoomBase = 1, zoomMul = 1, zoomTo = 1;   // the camera zooms in when you arrive somewhere
   var arrival = null, walker = null;            // the arrival scene, and the crew member who goes ashore
-  var ship = { x: 1420, y: 1580, h: -0.5, v: 0, vx: 0, vy: 0, turn: 0, heel: 0, brace: 0, wheel: 0, step: 0, dir: 1, wake: [], route: [] };
+  var ship = { x: 1420, y: 1580, h: -0.5, v: 0, vx: 0, vy: 0, turn: 0, heel: 0, brace: 0, wheel: 0, step: 0, z: 0, vz: 0, dir: 1, wake: [], route: [] };
   var cam = { x: ship.x, y: ship.y };
   var auto = null;                  // autopilot target {x, y, isle, fast}
   var keys = {};
@@ -1723,9 +1723,8 @@
     var first = !visited[id], a = G.arrival(is, first);
     mode = 'arrive'; auto = null; keys = {};
     if (G.enter) G.enter(is);
-    var lead = G.booth ? G.lead() : 0;   // the walk in comes before the first rep
-    arrival = { id: id, t0: T, dur: a.per ? lead + a.reps * a.per + 0.25 : G.arriveDur[first ? 0 : 1], reps: a.reps || 0, per: a.per, lead: lead, status: a.status };
-    zoomTo = W > 760 ? G.arriveZoom : G.arriveZoom * 0.9;
+    var lead = a.reps ? G.lead() : 0;   // the walk in comes before the first rep
+    arrival = { id: id, t0: T, dur: a.reps ? lead + a.reps * a.per + 0.25 : G.arriveDur[first ? 0 : 1], reps: a.reps, per: a.per, lead: lead, status: a.status };
     if (G.ashore) {
       var th = relTh(is, ship.x, ship.y), r = edge(is, th) * 0.4;
       walker = { is: is, fx: ship.x, fy: ship.y, tx: is.x + Math.cos(th) * r, ty: is.y + Math.sin(th) * r * SQ, t0: T, dur: 1.6 };
@@ -1756,11 +1755,12 @@
   }
   function arriveTick() {
     if (!arrival) return;
-    var p = clamp((T - arrival.t0) / arrival.dur, 0, 1);
+    var a = arrival, on = T - a.t0, p = clamp(on / a.dur, 0, 1), say;
+    if (!a.reps) say = a.status.split('|')[p < 0.55 ? 0 : 1];
+    else if (on < a.lead) say = 'Get set';
+    else say = a.status.replace('{n}', Math.min(a.reps, 1 + Math.floor((on - a.lead) / a.per))).replace('{of}', a.reps);
     el.arriveBar.style.width = (p * 100).toFixed(1) + '%';
-    var reps = arrival.per ? clamp(1 + Math.floor((T - arrival.t0 - arrival.lead) / arrival.per), 1, arrival.reps) : Math.min(arrival.reps, 1 + Math.floor(p * arrival.reps));
-    el.arriveStatus.textContent = arrival.per && T - arrival.t0 < arrival.lead ? 'Get set' : arrival.reps ? arrival.status.replace('{n}', reps).replace('{of}', arrival.reps)
-      : arrival.status.split('|')[p < 0.55 ? 0 : 1];
+    el.arriveStatus.textContent = say;
   }
   function finishArrival() {
     if (mode !== 'arrive' || !arrival) return;
@@ -1777,7 +1777,6 @@
     var is = byId[id]; if (!is) return;
     if (mode === 'chart') closeChart(true);
     if (mode === 'arrive') { el.arrive.hidden = true; arrival = null; html.classList.remove('arriving'); }
-    zoomTo = G.panelZoom ? (W > 760 ? G.panelZoom : G.panelZoom * 0.9) : 1;
     if (G.enter) G.enter(is, true);   // opened straight from a link or the map: already in place
     if (mode === 'intro') { el.intro.hidden = true; }
     mode = 'panel'; openId = id; auto = null; keys = {};
@@ -1799,8 +1798,8 @@
     var nx = nextIsle();
     el.panelNext.textContent = nx ? G.text.go + ' ' + nx.name : G.text.home;
     el.panel.hidden = false;
-    if (G.booth) framePlace(is);
-    if (zoomTo > 1) sharpen(is);
+    if (G.booth) framePlace(is); else zoomTo = W > 760 ? G.panelZoom : G.panelZoom * 0.9;
+    sharpen(is);
     el.land.hidden = true;
     setTimeout(function () { el.panelClose.focus({ preventScroll: true }); }, 30);
     try { history.replaceState(null, '', '#' + id); } catch (e) { }
@@ -1995,9 +1994,8 @@
 
     // camera: lead the ship a little, and slide over when a panel covers part of the screen
     var ox = 0, oy = 0, fx = ship.x, fy = ship.y - G.camLift;
-    var booth = shot && (mode === 'arrive' || (mode === 'panel' && G.booth));
-    if (booth) { fx = shot.x; fy = shot.y; ox = shot.sx / zoom; oy = shot.sy / zoom; }
-    if (!booth && mode === 'panel' && byId[openId]) {
+    if (shot && (mode === 'arrive' || (mode === 'panel' && G.booth))) { fx = shot.x; fy = shot.y; ox = shot.sx / zoom; oy = shot.sy / zoom; }
+    else if (mode === 'panel' && byId[openId]) {
       var oi = byId[openId]; fx = (oi.x + ship.x) / 2; fy = (oi.y - oi.h - 30 + ship.y) / 2;
       if (W > 760) ox = Math.min(470, W) / 2 / zoom; else oy = H * 0.36 / zoom;
     }
@@ -2367,25 +2365,20 @@
     ship.heel += (heelT - ship.heel) * (1 - Math.exp(-dt * 2));
   }
   // The hull is long, so check it at the bow, amidships and at the stern, not only at its centre.
-  var HULL_AT = [56 * K, 18 * K, -20 * K, -52 * K], HULL_R = 15 * K, SEA_ROUND = null;
-  function seaObstacles() {
-    if (SEA_ROUND) return SEA_ROUND;
-    SEA_ROUND = ROCKS.map(function (r) { return { x: r.x, y: r.y, r: 36 * r.s }; });
-    [[-150, 30], [-80, 30], [-10, 30], [78, 30]].forEach(function (h) { SEA_ROUND.push({ x: SERPENT.x + h[0], y: SERPENT.y + 2, r: h[1] }); });
-    return SEA_ROUND;
-  }
+  var HULL_AT = [56 * K, 18 * K, -20 * K, -52 * K], HULL_R = 15 * K;
+  var SEA_SOLID = ROCKS.map(function (r) { return { x: r.x, y: r.y, r: 36 * r.s }; }).concat(
+    [-150, -80, -10, 78].map(function (x) { return { x: SERPENT.x + x, y: SERPENT.y + 2, r: 30 }; }));   // three humps and the neck
+  function seaObstacles() { return SEA_SOLID; }
   function seaCollide() {
     var hit = false, ch = Math.cos(ship.h), sh = Math.sin(ship.h) * SQ;
-    function off(x, y, ux, uy, lim, d) { if (d < lim) { ship.x += ux * (lim - d); ship.y += uy * (lim - d) * SQ; hit = true; } }
     HULL_AT.forEach(function (o) {
-      seaObstacles().forEach(function (r) {
-        var x = ship.x + ch * o, y = ship.y + sh * o, dx = x - r.x, dy = (y - r.y) / SQ, d = Math.hypot(dx, dy) || 1;
-        off(x, y, dx / d, dy / d, r.r + HULL_R, d);
-      });
-      ISLES.forEach(function (is) {
-        var x = ship.x + ch * o, y = ship.y + sh * o, th = relTh(is, x, y);
-        off(x, y, Math.cos(th), Math.sin(th), edge(is, th) + HULL_R, distSq(is, x, y));
-      });
+      // push the ship so this part of the hull is lim away from the middle of whatever it touched
+      function off(it, lim) {
+        var x = ship.x + ch * o, y = ship.y + sh * o, th = relTh(it, x, y), by = lim(th) + HULL_R - distSq(it, x, y);
+        if (by > 0) { ship.x += Math.cos(th) * by; ship.y += Math.sin(th) * by * SQ; hit = true; }
+      }
+      SEA_SOLID.forEach(function (r) { off(r, function () { return r.r; }); });
+      ISLES.forEach(function (is) { off(is, function (th) { return edge(is, th); }); });
     });
     return hit;
   }
