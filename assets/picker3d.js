@@ -571,7 +571,19 @@
     });
     canvas.addEventListener('webglcontextlost', function (e) { e.preventDefault(); die(); });
 
-    function die() { if (dead) return; dead = true; stop(); canvas.remove(); if (opt.fail) opt.fail(); }
+    function endDive() {
+      var g = opt.gate(); if (g) g.classList.remove('diving');
+      [].forEach.call(document.querySelectorAll('.mode.picked'), function (b) { b.classList.remove('picked'); });
+      dive = null;
+    }
+    function die() {
+      if (dead) return;
+      var cut = dive;
+      dead = true; stop(); canvas.remove();
+      if (cut) endDive();
+      if (opt.fail) opt.fail();
+      if (cut && !cut.fired) cut.done();   // the graphics died mid dive: still open what was picked
+    }
     function slots() { return opt.slots(); }
     function rectOf(el) {
       var r = el.getBoundingClientRect(), bl = el.clientLeft, bt = el.clientTop;
@@ -702,7 +714,7 @@
           cam = { fov: dive.cam.fov, eye: mix(dive.cam.eye, dive.eye, e), at: mix(dive.cam.at, dive.at, e) };
           render(s, full, cam, vr);
           if (k >= 1 && !dive.fired) { dive.fired = now; canvas.classList.remove('on'); dive.done(); }
-          if (dive.fired && now - dive.fired > 420) { var g = opt.gate(); if (g) g.classList.remove('diving'); [].forEach.call(document.querySelectorAll('.mode.picked'), function (b) { b.classList.remove('picked'); }); dive = null; hide(); }
+          if (dive.fired && now - dive.fired > 420) { endDive(); hide(); }
           return;
         }
         // idle sway, a lean toward the pointer (or the phone's tilt), and a lift when chosen

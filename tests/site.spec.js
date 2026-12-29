@@ -98,6 +98,37 @@ for (const world of WORLDS) {
   }
 }
 
+test.describe('3D mode picker', () => {
+  const open3D = async (page) => {
+    await page.goto('/index.html?mode=choose&debug=1&p3d=1');
+    await expect(page.locator('#p3d.on')).toBeAttached({ timeout: 20_000 });
+  };
+
+  test('draws, then dives into the chosen mode', async ({ page }) => {
+    await open3D(page);
+    await page.locator('#gate button[data-mode="gym"]').click();
+    await expect(page.locator('#gate')).toBeHidden({ timeout: 20_000 });
+    await expect(page.locator('html')).toHaveAttribute('data-world', 'gym');
+  });
+
+  test('losing the graphics mid dive still opens the chosen mode', async ({ page }) => {
+    await open3D(page);
+    await page.evaluate(() => {
+      document.querySelector('#gate button[data-mode="gym"]').click();
+      document.getElementById('p3d').dispatchEvent(new Event('webglcontextlost', { cancelable: true }));
+    });
+    await expect(page.locator('#gate')).toBeHidden();
+    await expect(page.locator('#gate')).not.toHaveClass(/diving/);
+    await expect(page.locator('html')).toHaveAttribute('data-world', 'gym');
+  });
+
+  test('?p3d=0 keeps the flat pictures', async ({ page }) => {
+    await page.goto('/index.html?mode=choose&p3d=0');
+    await expect(page.locator('#gate')).toBeVisible();
+    await expect(page.locator('#p3d')).toHaveCount(0);
+  });
+});
+
 test('gym: jump leaves the ground and lands again', async ({ page }) => {
   await openGame(page, 'gym');
   await page.keyboard.press('Space');
