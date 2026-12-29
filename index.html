@@ -93,7 +93,8 @@
       <span class="next"><small data-gym="Next station">Next island</small><b id="next-name">Twin Cloud Isle</b><small id="next-dist"></small></span>
     </button>
     <button class="land" type="button" id="land" hidden aria-keyshortcuts="E"><span><span data-gym="Train at">Land on</span> <b id="land-name"></b></span><kbd>E</kbd></button>
-    <p class="hint" id="hint"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd><span data-gym=" or arrows to walk. Click the floor to set a course."> or arrows to sail. Click the sea to set a course.</span></p>
+    <p class="hint" id="hint"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd><span data-gym=" or arrows to walk, Space to jump. Click the floor to set a course."> or arrows to sail. Click the sea to set a course.</span></p>
+    <button class="jump gym-only" type="button" id="jump" aria-keyshortcuts="Space"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4M6.5 9.5L12 4l5.5 5.5M5 20h14"/></svg><span>Jump</span><kbd>Space</kbd></button>
   </div>
 
   <div class="arrive" id="arrive" role="status" aria-live="polite" hidden>
@@ -157,6 +158,7 @@
           <li><span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or arrows</span><span data-gym="walk">steer</span></li>
           <li><span data-gym="Click or tap the floor">Click or tap the sea</span>set a course</li>
           <li><span><kbd>E</kbd></span><span data-gym="train at a station">land on an island</span></li>
+          <li class="gym-only"><span><kbd>Space</kbd></span><span>jump</span></li>
           <li><span><kbd>M</kbd></span><span data-gym="open the map">open the chart</span></li>
         </ul>
         <p class="touch-note" data-gym="Tap the floor to walk. Tap a station to train there.">Tap the sea to sail. Tap an island to land on it.</p>
