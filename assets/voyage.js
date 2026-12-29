@@ -98,7 +98,7 @@
       o.g = p.grass || (p.rock ? 0.86 : 0.9);
       return o;
     });
-    byId = {};
+    byId = Object.create(null);   // ids come from the address bar, so names like 'constructor' must not match
     ISLES.forEach(function (is) { byId[is.id] = is; });
   }
 
@@ -1528,7 +1528,7 @@
     if (!init) { resize(true); drawPortraits(); toast(STYLE_NAME[st] + '. Press P for ' + STYLE_NAME[nx].toLowerCase() + '.'); }
   }
   function setCrew(id, init) {
-    if (!CREW[id]) id = 'vijay';
+    if (!CREW.hasOwnProperty(id)) id = 'vijay';
     crewId = id;
     var r = doc.querySelector('input[name="crew"][value="' + id + '"]'); if (r) r.checked = true;
     try { localStorage.setItem('uptime.crew', id); } catch (e) { }
@@ -2468,7 +2468,7 @@
     lwk: function () { return LWK; },
     st: function () { return { mode: mode, near: lastNear, auto: auto, pixel: pixel, anime: anime, style: style, crew: crewId, visited: visited, at: arrival ? arrival.id : openId }; }
   };
-  var WORLDS = { sea: SEA, gym: null };
+  var WORLDS = Object.create(null); WORLDS.sea = SEA;
 
   // Words on the page that change with the world live in data-gym attributes; the sea text is kept in data-sea.
   function applyTexts() {
@@ -2532,7 +2532,7 @@
     addEventListener('pagehide', saveTrip);
     addEventListener('beforeunload', saveTrip);
 
-    var hashId = decodeURIComponent(location.hash.slice(1));
+    var hashId = location.hash.slice(1);   // ids are plain words, and decoding a broken link would throw
     var sailing = false;
     try { sailing = sessionStorage.getItem('uptime.sailing') === '1'; } catch (e) { }
     if (q.get('intro') === '1') sailing = false;
