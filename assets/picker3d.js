@@ -456,7 +456,7 @@
     x.fillStyle = '#d5dbe1';
     [420, 404, 430, 260].forEach(function (w, i) { rr(40, 246 + i * 22, w, 10, 5); x.fill(); });
     rr(40, 352, 150, 48, 10); x.fillStyle = '#c8372d'; x.fill();
-    x.fillStyle = '#fff'; x.font = '600 21px "IBM Plex Sans", Arial, sans-serif'; x.fillText('Resume', 78, 384);
+    x.fillStyle = '#fff'; x.font = '600 21px "IBM Plex Sans", Arial, sans-serif'; x.fillText('LinkedIn', 74, 384);
     rr(206, 352, 130, 48, 10); x.lineWidth = 2.5; x.strokeStyle = '#1d2127'; x.stroke();
     x.fillStyle = '#1d2127'; x.fillText('GitHub', 236, 384);
     x.font = '800 31px Archivo, "Arial Black", sans-serif'; x.fillText('Selected work', 40, 462);
