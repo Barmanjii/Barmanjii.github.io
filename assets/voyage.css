@@ -1,4 +1,4 @@
-/* The voyage: a canvas sea with parchment controls on top, and a plain captain's log for everyone else. */
+/* The voyage: a canvas sea with parchment controls on top, and a plain page for everyone else. */
 :root {
   --sea: #2c9fd8;
   --sea-deep: #1b6fa8;
@@ -232,27 +232,6 @@ html.anime .game .jump { border-radius: 3px; border-width: 2.5px; }
 .panel .route { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 4px; }
 .panel .route li:nth-child(2)::after { display: none; }
 
-/* ---------- the captain's log (plain view) ---------- */
-.log { min-height: 100vh; background: radial-gradient(120% 40% at 50% 0%, #e6f4fb, transparent 70%), var(--paper); }
-.log-bar { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 10px max(20px, calc((100% - 860px) / 2)); background: rgba(253, 246, 227, 0.92); backdrop-filter: blur(8px); border-bottom: 2px solid var(--ink); }
-.log-mark { display: inline-flex; align-items: center; gap: 10px; color: var(--ink); text-decoration: none; font: 400 1.45rem/1 var(--pirate); }
-.log-mark svg { width: 34px; height: 34px; padding: 3px; background: #1b1410; border-radius: 8px; }
-.log-bar nav { display: flex; align-items: center; gap: 18px; font: 500 0.78rem/1 var(--mono); text-transform: uppercase; letter-spacing: 0.06em; }
-.log-bar nav a { color: var(--muted); text-decoration: none; }
-.log-bar nav a:hover { color: var(--ink); }
-.log-bar .sea-link { color: #fff; background: var(--sea-deep); padding: 9px 12px; border-radius: 9px; border: 2px solid var(--ink); }
-.log-bar .sea-link:hover { color: #fff; }
-.log main { max-width: 860px; margin: 0 auto; padding: 34px 20px 10px; }
-.log .isle { position: relative; margin: 0 0 22px; padding: 26px 26px 24px; background: #fffdf6; border: 2px solid var(--ink); border-radius: 16px; box-shadow: 0 4px 0 var(--ink); scroll-margin-top: 80px; }
-.log .isle::before { content: attr(data-name) " \00b7  " attr(data-kicker); display: inline-block; margin: 0 0 12px; padding: 4px 10px; border-radius: 7px; background: var(--paper-2); font: 600 0.7rem/1.3 var(--mono); text-transform: uppercase; letter-spacing: 0.07em; color: var(--muted); }
-.log .isle .lore { font-size: 1.15rem; }
-.log-group { margin: 40px 0 0; scroll-margin-top: 80px; }
-.group-h { margin: 0; font: 400 2.4rem/1 var(--pirate); }
-.group-sub { margin: 6px 0 18px; color: var(--muted); }
-
-.log-foot { max-width: 860px; margin: 0 auto; padding: 20px 20px 48px; font: 400 0.8rem/1.5 var(--mono); color: var(--muted); }
-
-
 /* ---------- the mode picker: neutral, so it reads the same whatever world is behind it ---------- */
 .gate { width: min(1000px, 100%); padding: 30px 30px 26px; background: #fff; color: #1d2127; border: 2px solid #1d2127; border-radius: 20px; box-shadow: 0 6px 0 #1d2127; animation: pop .4s ease-out; }
 .gate .kicker { color: #5d6673; }
@@ -351,8 +330,6 @@ html[data-world=gym] .game .go:hover { background: #343a42; }
   .mode b { padding: 4px 0 0; font-size: 1.05rem; }
   .mode span { padding: 0; font-size: 0.85rem; }
   html[data-world=gym] .game .plate-name { font-size: 1.3rem; }
-  .log-bar nav a:not(.sea-link) { display: none; }
-  .log .isle { padding: 20px 18px; }
 }
 /* ---------- pixel mode: square corners, wood frames, a pixel font for display text ---------- */
 html.pixel .game { --pirate: "Pixelify Sans", "Courier New", monospace; --chunk: 3px 3px 0 var(--ink); --wood: #5a3419; --wood-2: #b86f50; --cream: #fbe9c2; }
@@ -485,36 +462,99 @@ html.anime .game .go { border-radius: 3px; }
 }
 @media (prefers-reduced-motion: reduce) { html.anime .game .land { transform: translateX(-50%); } }
 
-/* ---------- just the page: no game, no theme ---------- */
-html.minimal { --paper: #ffffff; --paper-2: #f4f6f8; --ink: #1d2127; --muted: #5d6673; --line: #e3e7ea; --link: #0b62a4; --red: #c8372d; --gold: #e0a326; }
-html.minimal body { background: #fff; }
-html.minimal .log { background: #fff; }
-html.minimal .log-bar { padding-top: 14px; padding-bottom: 14px; background: rgba(255, 255, 255, 0.94); border-bottom: 1px solid var(--line); }
-html.minimal .log-mark { font: 700 1.02rem/1 var(--display); letter-spacing: -0.005em; }
-html.minimal .log-mark svg { display: none; }
-html.minimal .log-bar nav { text-transform: none; letter-spacing: 0; font: 500 0.9rem/1 var(--body); }
-html.minimal .log-bar .sea-link { padding: 8px 12px; background: #fff; color: var(--ink); border: 1px solid var(--line); border-radius: 8px; }
-html.minimal .log-bar .sea-link:hover { color: var(--ink); border-color: var(--ink); }
-html.minimal .log main { max-width: 720px; padding-top: 56px; }
-html.minimal .log .isle { margin: 0 0 34px; padding: 0 0 34px; background: none; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; box-shadow: none; }
-html.minimal .log .isle::before { content: attr(data-kicker); margin: 0 0 8px; padding: 0; background: none; font: 500 0.78rem/1.3 var(--body); text-transform: none; letter-spacing: 0; }
-html.minimal .log #home::before { display: none; }
-html.minimal .lore { display: none; }
-html.minimal .eyebrow { font: 500 0.92rem/1.5 var(--body); text-transform: none; letter-spacing: 0; }
-html.minimal .result { font: 600 0.95rem/1.5 var(--body); color: var(--ink); }
-html.minimal .isle h2.big { font-size: clamp(1.9rem, 4vw, 2.6rem); line-height: 1.12; }
-html.minimal .group-h { font: 750 1.9rem/1.15 var(--display); font-stretch: 108%; letter-spacing: -0.01em; }
-html.minimal :is(.btn, .go) { box-shadow: none; border-width: 1.5px; border-radius: 8px; }
-html.minimal .btn:hover, html.minimal .btn:active { transform: none; box-shadow: none; border-color: var(--ink); }
-html.minimal .btn.primary { background: var(--ink); border-color: var(--ink); }
-html.minimal .go { background: none; color: var(--ink); padding: 8px 0; border: 0; border-bottom: 1.5px solid var(--ink); border-radius: 0; }
-html.minimal .go:hover { background: none; }
-html.minimal :is(.chips li, .tags li, .skills div, .steps li) { background: var(--paper-2); border-color: transparent; }
-html.minimal .route li::before { background: #fff; border-width: 2px; }
-html.minimal .route li:not(:last-child)::after { border-top: 2px solid var(--line); }
-html.minimal .log-foot { max-width: 720px; }
-html.minimal .t-sea, html:not(.minimal) .t-min { display: none; }
+/* ---------- just the page: no game, one column of work, and a chart line that shows where you are ---------- */
+html:not(.sea) { --paper: #ffffff; --ink: #14202b; --muted: #55636f; --line: #dbe3e8; --link: #0b6ea8; --red: #c8372d; color-scheme: light dark; scroll-behavior: smooth; }
+html:not(.sea) body { background: var(--paper); font-size: 17px; }
+html:not(.sea) .lore { display: none; }
+.log { display: grid; grid-template-columns: 212px minmax(0, 640px); column-gap: clamp(48px, 8vw, 120px); justify-content: center; padding: 0 28px; }
+.log-bar { position: sticky; top: 0; height: 100vh; max-height: 760px; display: flex; flex-direction: column; padding: 72px 0 40px; }
+.log-mark { color: var(--ink); text-decoration: none; font: 750 1.3rem/1.2 var(--display); font-stretch: 112%; letter-spacing: -0.01em; }
+.log-role { margin: 6px 0 0; color: var(--muted); font-size: 0.95rem; line-height: 1.4; }
+.course { position: relative; list-style: none; margin: 38px 0 0; padding: 0 0 0 30px; }
+.course::before { content: ""; position: absolute; left: 8px; top: 17px; bottom: 17px; border-left: 2px dashed var(--line); }
+.course a { position: relative; display: flex; align-items: center; min-height: 34px; color: var(--muted); font-size: 0.95rem; line-height: 1.3; text-decoration: none; }
+.course a:hover, .course [aria-current] { color: var(--ink); }
+.course [aria-current] { font-weight: 600; }
+.course li:nth-child(7) a::before { content: ""; position: absolute; left: -29px; width: 16px; height: 16px; background: linear-gradient(45deg, transparent 42%, var(--red) 42% 58%, transparent 58%), linear-gradient(-45deg, transparent 42%, var(--red) 42% 58%, transparent 58%), var(--paper); }
+.course-ship { position: absolute; left: -3px; top: 0; width: 24px; height: 34px; display: none; background: var(--paper); transition: transform .45s cubic-bezier(.4, 0, .2, 1); }
+.course-ship svg { width: 24px; height: 34px; fill: var(--ink); }
+.course.on .course-ship { display: block; }
+.sea-link { align-self: flex-start; margin-top: auto; color: var(--link); font-size: 0.95rem; }
+.log main { padding: 68px 0 40px; }
+.log .isle, .log-group { scroll-margin-top: 48px; }
+.log > main > * + * { margin-top: 76px; }
+.log .isle h2, .group-h { margin: 0 0 14px; font: 750 1.55rem/1.2 var(--display); font-stretch: 112%; letter-spacing: -0.01em; }
+.log .isle h2.big { margin-bottom: 22px; font-size: clamp(2.1rem, 5vw, 3rem); line-height: 1.06; letter-spacing: -0.02em; }
+.log .eyebrow { display: none; }
+.group-sub { margin: 0 0 14px; color: var(--muted); }
+/* a piece of work: where and when on the left, what it was on the right */
+.log .work { display: grid; grid-template-columns: 128px minmax(0, 1fr); column-gap: 20px; padding: 26px 0; border-top: 1px solid var(--line); }
+.log .work > * { grid-column: 2; }
+.log .work::before { content: attr(data-kicker); grid-column: 1; grid-row: 1 / span 6; padding-top: 3px; color: var(--muted); font-size: 0.88rem; line-height: 1.45; }
+.log .work h3 { margin: 0 0 8px; font: 700 1.16rem/1.3 var(--display); font-stretch: 106%; }
+.log .hook { margin: 0 0 8px; font-size: 1rem; }
+.log .result { margin: 0 0 8px; font: 600 1rem/1.55 var(--body); color: var(--ink); }
+.log .learned { margin: 0; font-size: 1rem; }
+.log .chips { gap: 0; margin: 10px 0 0; color: var(--muted); font-size: 0.92rem; }
+.log .chips li { padding: 0; border: 0; background: none; font: inherit; line-height: 1.5; }
+.log .chips li:not(:last-child)::after { content: ","; margin-right: 0.35em; }
+.log .route { margin-top: 26px; }
+.log .route li::before { width: 12px; height: 12px; border-width: 2px; background: var(--paper); }
+.log .route li:not(:last-child)::after { left: 12px; top: 15px; border-top: 2px dashed var(--line); }
+.log .route span { padding-right: 8px; font: 400 0.86rem/1.45 var(--body); }
+.log .status { padding: 0; border: 0; background: none; font: 600 0.95rem/1.4 var(--body); text-transform: none; letter-spacing: 0; color: var(--link); }
+.log .status::before { background: var(--link); }
+.log .steps { gap: 0; }
+.log .steps li { padding: 11px 0; border: 0; border-top: 1px solid var(--line); border-radius: 0; background: none; column-gap: 12px; }
+.log .steps li::before { width: auto; height: auto; display: block; background: none; color: var(--muted); font: 600 1rem/1.4 var(--body); }
+.log .steps span { font-size: 1rem; }
+.log .skills { grid-template-columns: 1fr; gap: 0; }
+.log .skills div { display: grid; grid-template-columns: 128px minmax(0, 1fr); column-gap: 20px; padding: 11px 0; border: 0; border-top: 1px solid var(--line); border-radius: 0; background: none; }
+.log .skills h4 { margin: 0; font: 600 1rem/1.6 var(--body); text-transform: none; letter-spacing: 0; color: var(--ink); }
+.log .skills p { font-size: 1rem; }
+.log .tags { gap: 4px 22px; }
+.log .tags li { padding: 0; border: 0; background: none; font-size: 1rem; }
+.log .email { font: 600 1.15rem/1.4 var(--body); overflow-wrap: anywhere; }
+.log :is(.btn, .go) { box-shadow: none; border-width: 1.5px; border-radius: 8px; background: none; color: var(--ink); }
+.log .btn:hover, .log .btn:active { transform: none; box-shadow: none; background: var(--line); }
+.log .btn.primary { background: var(--ink); border-color: var(--ink); color: var(--paper); }
+.log .btn.primary:hover { background: var(--link); border-color: var(--link); }
+.log .go { margin-top: 4px; padding: 6px 0; border: 0; color: var(--link); font-size: 1rem; text-decoration: underline; }
+.log .go::after { content: none; }
+.log .go:hover { background: none; }
+@media (max-width: 860px) {
+  .log { display: block; padding: 0 20px; }
+  .log-bar { z-index: 5; height: auto; margin: 0 -20px; padding: 14px 20px 13px; display: grid; grid-template-columns: 1fr auto; align-items: center; background: var(--paper); }
+  .log-mark { font-size: 1.1rem; }
+  .log-role { display: none; }
+  .sea-link { margin: 0; grid-area: 1 / 2; align-self: center; }
+  /* the course lies down along the bottom of the bar; the ship moves with the reading */
+  .log-bar nav { grid-column: 1 / -1; }
+  .course { display: flex; justify-content: space-between; margin: 12px 0 0; padding: 0; }
+  .course::before { left: 6px; right: 6px; top: 50%; bottom: auto; border-left: 0; border-top: 2px dashed var(--line); }
+  .course a { width: 24px; min-height: 24px; overflow: hidden; text-indent: 100px; white-space: nowrap; }
+  .course a::before { content: ""; position: absolute; left: 8px; width: 8px; height: 8px; border-radius: 50%; background: var(--line); }
+  .course li:nth-child(7) a::before { left: 5px; width: 14px; height: 14px; border-radius: 0; }
+  .course-ship { left: 0; top: -5px; }
+  .log main { padding-top: 36px; }
+  .log .isle, .log-group { scroll-margin-top: 104px; }
+  .log > main > * + * { margin-top: 60px; }
+}
+@media (max-width: 560px) {
+  .log .work, .log .skills div { grid-template-columns: 1fr; }
+  .log .work > * { grid-column: 1; }
+  .log .work::before { grid-row: auto; padding: 0 0 4px; }
+}
+@media (prefers-color-scheme: dark) {
+  html:not(.sea) { --paper: #0f1a24; --ink: #e9f0f4; --muted: #9db0bd; --line: #2a3b49; --link: #6cc3f0; --red: #ff7a6b; }
+}
+@media print {
+  .log { display: block; }
+  .log-bar { position: static; height: auto; padding: 0 0 16px; }
+  .course, .sea-link, .log button { display: none !important; }
+  .log .isle, .log .work { break-inside: avoid; }
+}
 
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; scroll-behavior: auto !important; transition-duration: 0.01ms !important; }
 }

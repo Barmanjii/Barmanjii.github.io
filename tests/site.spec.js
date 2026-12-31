@@ -244,6 +244,17 @@ test('plain page shows the work without the game', async ({ page }) => {
   await expect(page.locator('#log section.work')).toHaveCount(6);
 });
 
+test('plain page: the contents list follows the reading', async ({ page }) => {
+  await page.goto('/index.html?mode=page');
+  const now = page.locator('#course [aria-current]');
+  await expect(now).toHaveAttribute('href', '#home');
+  await page.evaluate(() => { document.documentElement.style.scrollBehavior = 'auto'; document.getElementById('ai').scrollIntoView(); });
+  await expect(now).toHaveAttribute('href', '#ai');
+  await page.evaluate(() => scrollTo(0, document.body.scrollHeight));
+  await expect(now).toHaveAttribute('href', '#contact');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});
+
 test.describe('without JavaScript', () => {
   test.use({ javaScriptEnabled: false });
   test('the plain page still reads', async ({ page }) => {
