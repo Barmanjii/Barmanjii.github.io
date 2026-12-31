@@ -1,6 +1,6 @@
 /* The 3D mode picker.
    Three small dioramas, one for each way in: a slab of sea with the ship sailing round an island,
-   a corner of the gym with Vijay doing curls, and a clipboard with the plain page on it.
+   a corner of the gym with Barman doing curls, and a clipboard with the plain page on it.
    They turn slowly, lean toward the mouse (or the phone's tilt), and the one you pick dives in.
 
    Plain WebGL2, no library. Three ideas do most of the work:
@@ -347,7 +347,7 @@
     g.at(T(-0.74, 0.23, -0.02)).ball(0.05, 7, 4, C.leaf);
     parts.push(part(mk(g)));
 
-    // Vijay: a body, and two arms in two pieces each so the forearms can curl
+    // Barman: a body, and two arms in two pieces each so the forearms can curl
     var b = new Geo();
     b.box(-0.077, 0, -0.035, -0.02, 0.032, 0.068, C.shoe, C.shoe);
     b.box(0.02, 0, -0.035, 0.077, 0.032, 0.068, C.shoe, C.shoe);

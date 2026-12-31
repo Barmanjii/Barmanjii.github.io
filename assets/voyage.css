@@ -45,6 +45,10 @@ html:not(.sea) .game { display: none; }
 .game { position: fixed; inset: 0; overflow: hidden; user-select: none; -webkit-user-select: none; }
 .game .panel, .game .chart, .game .intro { user-select: text; -webkit-user-select: text; }
 #sea { position: absolute; inset: 0; width: 100%; height: 100%; display: block; cursor: crosshair; touch-action: none; }
+/* light from above and darker corners. A layer of its own, so the canvas does not repaint it every frame. */
+.light { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(75% 75% at 50% 50%, transparent 55%, rgba(10, 50, 90, 0.26)), linear-gradient(180deg, rgba(120, 215, 250, 0.16), transparent 45%, rgba(10, 80, 140, 0.14)); }
+html[data-world=gym] .light { background: radial-gradient(75% 75% at 50% 50%, transparent 55%, rgba(70, 50, 30, 0.26)); }
+html.pixel .light, html.anime .light { display: none; }
 .hud { position: absolute; left: 0; right: 0; display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; padding: max(14px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) 0 max(14px, env(safe-area-inset-left)); pointer-events: none; }
 .hud > * { pointer-events: auto; }
 .hud-top { top: 0; }
@@ -58,6 +62,17 @@ html:not(.sea) .game { display: none; }
 .found i { display: block; width: 86px; height: 7px; margin-top: 5px; border: 1.5px solid var(--ink); border-radius: 99px; background: #fff; overflow: hidden; }
 .found b { display: block; height: 100%; width: 0; background: var(--gold); transition: width .6s ease; }
 
+.hull { margin-right: auto; width: 128px; padding: 8px 10px 9px; border: 2px solid var(--ink); border-radius: 12px; background: var(--paper); box-shadow: var(--chunk); font: 600 0.78rem/1.2 var(--mono); }
+.hull p { display: flex; justify-content: space-between; margin: 0 0 6px; }
+.hull i { display: block; height: 9px; border: 1.5px solid var(--ink); border-radius: 99px; background: #fff; overflow: hidden; }
+.hull i b { display: block; height: 100%; width: 100%; background: var(--green); transition: width .35s ease, background-color .35s ease; }
+.hull[data-state=worn] i b { background: var(--gold); }
+.hull[data-state=bad] i b { background: var(--red); }
+.call { position: absolute; display: inline-flex; align-items: center; gap: 7px; min-height: 40px; margin: 17px 0 0 -12px; padding: 0 12px; border: 2px solid var(--ink); border-radius: 11px; background: var(--gold); color: var(--ink); font: 600 0.86rem/1 var(--body); white-space: nowrap; box-shadow: var(--chunk); cursor: pointer; }
+.call svg { width: 22px; height: 22px; stroke: currentColor; stroke-width: 1.6; stroke-linejoin: round; }
+.call:disabled { background: var(--paper); cursor: default; }
+.call:disabled kbd { display: none; }
+html[data-world=gym] .hull { display: none; }
 .hud-btns { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
 .chip { display: inline-flex; align-items: center; gap: 7px; height: 40px; padding: 0 12px; border: 2px solid var(--ink); border-radius: 11px; background: var(--paper); color: var(--ink); font: 600 0.86rem/1 var(--body); text-decoration: none; box-shadow: var(--chunk); cursor: pointer; transition: transform .12s ease; }
 .chip:hover { transform: translateY(-1px); text-decoration: none; }
@@ -85,7 +100,7 @@ html:not(.sea) .game { display: none; }
 
 .hint { margin: 0; max-width: 300px; padding: 9px 12px; border-radius: 12px; background: rgba(253, 246, 227, 0.92); border: 2px solid var(--ink); font: 500 0.8rem/1.5 var(--body); transition: opacity .6s ease; }
 .hint.gone { opacity: 0; pointer-events: none; }
-html:not([data-world=gym]) .gym-only { display: none !important; }
+html:not([data-world=gym]) .gym-only, html[data-world=gym] .sea-only { display: none !important; }
 .hud-bottom .hint { margin-left: auto; }
 .jump { display: inline-flex; align-items: center; gap: 8px; min-height: 50px; padding: 0 16px; border: 2px solid var(--ink); border-radius: 14px; background: var(--paper); color: var(--ink); font: 600 0.92rem/1 var(--body); box-shadow: var(--chunk); cursor: pointer; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
 .jump:active { transform: translateY(2px); box-shadow: none; }
@@ -166,7 +181,8 @@ html.anime .game .jump { border-radius: 3px; border-width: 2.5px; }
 .opt input:checked ~ span { color: var(--red); }
 .opt input:focus-visible ~ canvas { outline: 3px solid var(--link); outline-offset: 4px; }
 
-.toast { position: absolute; left: 50%; top: 84px; transform: translate(-50%, -20px); margin: 0; padding: 10px 18px; border: 2px solid var(--ink); border-radius: 12px; background: var(--gold); box-shadow: var(--chunk); font: 600 0.95rem/1.3 var(--body); opacity: 0; pointer-events: none; transition: opacity .3s ease, transform .3s ease; text-align: center; max-width: calc(100% - 32px); }
+.toast { position: absolute; left: 50%; top: 134px; transform: translate(-50%, -20px); margin: 0; padding: 10px 18px; border: 2px solid var(--ink); border-radius: 12px; background: var(--gold); box-shadow: var(--chunk); font: 600 0.95rem/1.3 var(--body); opacity: 0; pointer-events: none; transition: opacity .3s ease, transform .3s ease; text-align: center; max-width: calc(100% - 32px); }
+.panel:not([hidden]) ~ .toast { top: 84px; }
 .toast.on { opacity: 1; transform: translate(-50%, 0); }
 
 /* ---------- section content (shared by panel and log) ---------- */
@@ -291,6 +307,15 @@ html[data-world=gym] .game .go:hover { background: #343a42; }
   .chip { height: 36px; padding: 0 10px; font-size: 0.8rem; }
   .chip span, .chip kbd { display: none; }
   .hint { display: none; }
+  .hud-top { flex-wrap: wrap; }
+  .toast { top: 204px; width: max-content; }
+  .hull { order: 3; width: 104px; margin: -92px 0 0; padding: 6px 8px 7px; font-size: 0.7rem; }
+  .call { margin: 14px 0 0 -10px; }
+  .call kbd, .ashore kbd { display: none; }
+  .ashore .arrive-title { font-size: 1.5rem; }
+  .ashore .arrive-line { font-size: 0.92rem; }
+  .ashore .btn { flex: 1 1 auto; padding: 0 12px; }
+  .skip { flex-basis: 100%; margin: 0; min-height: 32px; }
   .jump { min-height: 56px; min-width: 56px; justify-content: center; border-radius: 50%; padding: 0; }
   .jump span, .jump kbd { display: none; }
   .compass { padding: 5px 12px 5px 5px; }
@@ -331,8 +356,8 @@ html[data-world=gym] .game .go:hover { background: #343a42; }
 }
 /* ---------- pixel mode: square corners, wood frames, a pixel font for display text ---------- */
 html.pixel .game { --pirate: "Pixelify Sans", "Courier New", monospace; --chunk: 3px 3px 0 var(--ink); --wood: #5a3419; --wood-2: #b86f50; --cream: #fbe9c2; }
-html.pixel .game :is(.plate, .chip, .compass, .btn, .x, .land, .toast, .hint, kbd, .keys li, .chart-list button, .chart-list .tick, .chart-map, .found i, .opt canvas, .chip .badge, .chips li, .steps li, .skills div, .tags li, .go, .poster-pic, .status) { border-radius: 0; }
-html.pixel .game :is(.plate, .chip, .compass, .hint, .toast) { border-color: var(--wood); background-color: var(--cream); box-shadow: 3px 3px 0 var(--wood); }
+html.pixel .game :is(.plate, .hull, .hull i, .call, .chip, .compass, .btn, .x, .land, .toast, .hint, kbd, .keys li, .chart-list button, .chart-list .tick, .chart-map, .found i, .opt canvas, .chip .badge, .chips li, .steps li, .skills div, .tags li, .go, .poster-pic, .status) { border-radius: 0; }
+html.pixel .game :is(.plate, .hull, .chip, .compass, .hint, .toast) { border-color: var(--wood); background-color: var(--cream); box-shadow: 3px 3px 0 var(--wood); }
 html.pixel .game .toast { background: var(--gold); }
 html.pixel .game :is(.intro-card, .chart-card) { border-radius: 0; border: 4px solid var(--wood); background: var(--cream); box-shadow: 0 0 0 4px var(--wood-2), 0 0 0 8px var(--wood), 10px 14px 0 8px rgba(20, 12, 6, 0.35); }
 html.pixel .game .panel { background: var(--cream); border-left: 6px solid var(--wood); box-shadow: -6px 0 0 var(--wood-2), -10px 0 0 var(--wood); }
@@ -370,6 +395,11 @@ html.p3d .mode canvas { aspect-ratio: 3 / 2; background: linear-gradient(180deg,
 
 /* ---------- arriving somewhere: a card with where you are (and, in the gym, how to do the exercise) ---------- */
 .arrive { position: absolute; left: 50%; bottom: max(18px, env(safe-area-inset-bottom)); transform: translateX(-50%); width: min(460px, calc(100% - 28px)); margin: 0; padding: 14px 18px 18px; background: var(--paper); border: 2.5px solid var(--ink); border-radius: 16px; box-shadow: 0 5px 0 var(--ink); overflow: hidden; animation: rise .35s cubic-bezier(.2, .9, .3, 1.1); }
+.ashore { width: min(520px, calc(100% - 28px)); }
+.ashore-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 12px; }
+.ashore .btn:disabled { opacity: 0.6; cursor: default; }
+.btn kbd { color: var(--ink); }
+.skip { margin-left: auto; min-height: 40px; padding: 0 4px; border: 0; background: none; color: var(--link); font: 500 0.88rem/1 var(--body); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 @keyframes rise { from { transform: translate(-50%, 30px); opacity: 0; } }
 .arrive-kick { margin: 0; font: 500 0.72rem/1.3 var(--mono); text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
 .arrive-title { margin: 2px 0 0; font: 400 1.9rem/1.05 var(--pirate); letter-spacing: 0.01em; }
@@ -413,7 +443,7 @@ html.anime .game {
   --dots: radial-gradient(circle, rgba(20, 16, 22, 0.22) 1.1px, transparent 1.5px) 0 0 / 7px 7px;
 }
 html.anime[data-world=gym] .game { --red: #f26b1d; }
-html.anime .game :is(.plate, .chip, .compass, .x, .hint, .btn, .keys li, .chart-list button, .opt canvas, .steps li, .skills div) { border-radius: 3px; border-width: 2.5px; box-shadow: var(--chunk); }
+html.anime .game :is(.plate, .hull, .call, .chip, .compass, .x, .hint, .btn, .keys li, .chart-list button, .opt canvas, .steps li, .skills div) { border-radius: 3px; border-width: 2.5px; box-shadow: var(--chunk); }
 html.anime .game :is(.plate-name, .next b, .land b, .panel-isle b, .chart-head h2, .chart-list b, .lore) { font-weight: 400; letter-spacing: 0; }
 html.anime .game .plate-name { font-size: 1.12rem; }
 html.anime .game .next b { font-size: 1rem; }

@@ -53,7 +53,7 @@ for (const world of WORLDS) {
       for (const is of u.isles()) {
         u.sailTo(is.id);
         let n = 0;
-        while (u.mode() !== 'panel' && n++ < 4000) { u.step(1, 1 / 60); if (u.mode() === 'sail') check(is.id); }
+        while (u.mode() !== 'panel' && n++ < 4000) { u.step(1, 1 / 60); if (u.mode() === 'sail') check(is.id); if (u.shore.phase() === 'free') u.shore.act(); }
         if (u.mode() !== 'panel') missed.push(is.id);
         else document.getElementById('panel-close').click();
       }
@@ -127,6 +127,98 @@ test.describe('3D mode picker', () => {
     await expect(page.locator('#gate')).toBeVisible();
     await expect(page.locator('#p3d')).toHaveCount(0);
   });
+});
+
+const landOn = (id) => {
+  const u = window.__uptime;
+  u.sailTo(id);
+  for (let i = 0; i < 4000 && u.shore.phase() !== 'free'; i++) u.step(1, 1 / 60);
+};
+
+test('sea: every island has room to walk and an X you can reach', async ({ page }) => {
+  await openGame(page, 'sea');
+  const maps = await page.evaluate(() => window.__uptime.isles().map((is) => { const m = window.__uptime.shore.map(is); return { id: is.id, room: m.room, cells: m.free.reduce((a, b) => a + b, 0) }; }));
+  expect(maps.filter((m) => m.room < 4 || m.cells < 120)).toEqual([]);
+});
+
+test('sea: land, walk, dig up the chest, then sail away', async ({ page }) => {
+  await openGame(page, 'sea');
+  await page.evaluate(landOn, 'home');
+  await expect(page.locator('#ashore')).toBeVisible();
+  const walked = await page.evaluate(() => {
+    const u = window.__uptime, off = [], m = u.shore.map(u.shore.isle()), from = { ...u.shore.at() };
+    let far = 0;
+    for (const code of ['ArrowLeft', 'ArrowUp', 'ArrowRight', 'ArrowDown']) {
+      dispatchEvent(new KeyboardEvent('keydown', { code }));
+      for (let i = 0; i < 120; i++) {
+        u.step(1, 1 / 60);
+        const w = u.shore.at(), is = u.shore.isle();
+        far = Math.max(far, Math.hypot(w.x - from.x, w.y - from.y));
+        if (!m.free[m.cell(w.x - is.x, w.y - is.y + is.h)]) off.push([w.x | 0, w.y | 0]);
+      }
+      dispatchEvent(new KeyboardEvent('keyup', { code }));
+    }
+    return { far, off: off.slice(0, 5) };
+  });
+  expect(walked.off).toEqual([]);
+  expect(walked.far).toBeGreaterThan(30);
+
+  await page.locator('#ashore-dig').click();
+  expect(await page.evaluate(() => { const u = window.__uptime; let dug = false; for (let i = 0; i < 600 && u.mode() !== 'panel'; i++) { u.step(1, 1 / 60); dug = dug || u.shore.phase() === 'dig'; } return dug; })).toBe(true);
+  await expect(page.locator('#panel-title')).toContainText('I build whole products');
+  await page.locator('#panel-close').click();
+  await expect(page.locator('#ashore-dig')).toContainText('Open the chest');
+
+  await page.locator('#ashore-leave').click();
+  const away = await page.evaluate(() => {
+    const u = window.__uptime, from = { x: u.ship.x, y: u.ship.y }; let frames = 0;
+    while (u.mode() !== 'sail' && frames++ < 600) u.step(1, 1 / 60);
+    u.step(120, 1 / 60);
+    return { frames, moved: Math.hypot(u.ship.x - from.x, u.ship.y - from.y) };
+  });
+  expect(away.frames).toBeGreaterThan(20);
+  expect(away.frames).toBeLessThan(600);
+  expect(away.moved).toBeGreaterThan(60);
+});
+
+test('sea: the digging can be skipped', async ({ page }) => {
+  await openGame(page, 'sea');
+  await page.evaluate(landOn, 'home');
+  await page.locator('#ashore-skip').click();
+  await expect(page.locator('#panel')).toBeVisible();
+});
+
+test('sea: a crash hurts the hull and the parrot brings the repair ship', async ({ page }) => {
+  await openGame(page, 'sea');
+  await expect(page.locator('#call-parrot')).toBeHidden();
+  const crash = await page.evaluate(() => {
+    const u = window.__uptime, r = u.rocks[2], key = (type) => dispatchEvent(new KeyboardEvent(type, { code: 'ArrowLeft' }));
+    Object.assign(u.ship, { x: r.x + 200, y: r.y, h: Math.PI, v: 300 });
+    key('keydown'); for (let i = 0; i < 90; i++) u.step(1, 1 / 60); key('keyup');
+    return u.repair.hp();
+  });
+  expect(crash).toBeLessThan(95);
+  expect(crash).toBeGreaterThan(0);
+  await page.locator('#call-parrot').click();
+  const fixed = await page.evaluate(() => { const u = window.__uptime; let n = 0; while (u.repair.job() !== 'roam' && n++ < 1500) u.step(1, 1 / 60); return u.repair.hp(); });
+  expect(fixed).toBe(100);
+  await expect(page.locator('#call-parrot')).toBeHidden();
+});
+
+test('sea: a click on the chart sails to the end of the ocean and no further', async ({ page }) => {
+  await openGame(page, 'sea');
+  await page.locator('#open-chart').click();
+  const at = await page.locator('#chart-map svg').boundingBox();
+  await page.locator('#chart-map svg').click({ position: { x: at.width - 3, y: 3 } });
+  const r = await page.evaluate(() => { const u = window.__uptime, b = u.bounds(); u.step(1500, 1 / 60); return { dx: b.x1 - u.ship.x, dy: u.ship.y - b.y0 }; });
+  expect(r.dx).toBeGreaterThanOrEqual(0); expect(r.dx).toBeLessThan(120);
+  expect(r.dy).toBeGreaterThanOrEqual(0); expect(r.dy).toBeLessThan(120);
+});
+
+test('crew names saved by an earlier visit still work', async ({ page }) => {
+  await openGame(page, 'sea', '&crew=mira');
+  await expect(page.locator('input[name="crew"]:checked')).toHaveValue('boa');
+  await expect(page.locator('input[name="crew"]')).toHaveCount(2);
 });
 
 test('gym: jump leaves the ground and lands again', async ({ page }) => {

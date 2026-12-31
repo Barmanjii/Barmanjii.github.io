@@ -756,7 +756,7 @@ window.UptimeGym = function (k) {
 
   return {
     id: 'gym', outfit: 'gym', places: PLACES, names: NAMES, lore: LORE, shape: shape,
-    start: START, near: 70, bow: 6, camLift: 30, maxv: 280, zoom: 1.3, theme: ORANGE, vignette: '70,50,30',
+    start: START, near: 70, bow: 6, camLift: 30, maxv: 280, zoom: 1.3, theme: ORANGE, bounds: { x0: 80, y0: 140, x1: WORLD.w - 80, y1: WORLD.h - 60 },
     margin: function (th) { return 22 + 12 * Math.abs(Math.cos(th)) + 26 * Math.max(0, Math.sin(th)) + 24 * Math.max(0, -Math.sin(th)); },
     // dock at the front of a station, which is the way in
     dockTh: function (th) { return Math.PI / 2 + Math.max(-0.6, Math.min(0.6, k.angDiff(th, Math.PI / 2) * 0.45)); },
