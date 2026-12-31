@@ -32,7 +32,7 @@
       s = s || localStorage.getItem('uptime.style');
     } catch (e) { }
     if (q.get('view') === 'log') m = 'page';   // a one off plain view, not remembered
-    if (m === 'page') d.classList.add('minimal'); else d.classList.add('sea');
+    if (m !== 'page') d.classList.add('sea');
     d.setAttribute('data-world', m === 'gym' ? 'gym' : 'sea');
     if (s === 'pixel' || s === 'anime') d.classList.add(s);
   })();
@@ -211,13 +211,21 @@
 <!-- The captain's log: every island as plain HTML. This is what search engines, screen readers and the "Read as a page" link get. The sea reads its panels from here. -->
 <div class="log" id="log">
   <header class="log-bar">
-    <a class="log-mark" href="index.html"><svg aria-hidden="true"><use href="#roger"/></svg>Vijay Barman</a>
+    <a class="log-mark" href="#home">Vijay Barman</a>
+    <p class="log-role">Software engineer in robotics</p>
     <nav aria-label="Sections">
-      <a href="#work">Work</a>
-      <a href="#ai">AI</a>
-      <a href="#contact">Contact</a>
-      <a class="sea-link" href="index.html?mode=choose"><span class="t-sea">Back to the sea</span><span class="t-min">Game version</span></a>
+      <ol class="course" id="course">
+        <li><a href="#home">Start</a></li>
+        <li><a href="#work">Selected work</a></li>
+        <li><a href="#shipyard">My own projects</a></li>
+        <li><a href="#ai">How I work with AI</a></li>
+        <li><a href="#skills">Skills</a></li>
+        <li><a href="#life">Off the clock</a></li>
+        <li><a href="#contact">Say hello</a></li>
+        <li class="course-ship" aria-hidden="true"><svg viewBox="0 0 24 34"><path d="M3 21h18l-3 6H6zM11 6v13H5zM13 9l6 10h-6z"/></svg></li>
+      </ol>
     </nav>
+    <a class="sea-link" href="index.html?mode=choose">Play the game version</a>
   </header>
 
   <main>
@@ -242,7 +250,7 @@
 
     <div class="log-group" id="work">
       <h2 class="group-h">Selected work</h2>
-      <p class="group-sub"><span class="t-sea">Six islands from my day job.</span><span class="t-min">Six things from my day job.</span> The code and designs belong to my employer, so each card says what I worked on and what I learned, nothing more.</p>
+      <p class="group-sub">Six things from my day job. The code and designs belong to my employer, so each one says what I worked on and what I learned, nothing more.</p>
 
       <section class="isle work" id="two-regions" data-isle="two-regions" data-name="Twin Cloud Isle" data-kicker="Cloud · 2026" aria-labelledby="two-regions-h">
         <p class="lore">Two peaks, two regions, one crew.</p>
@@ -359,9 +367,9 @@
     </section>
   </main>
 
-  <footer class="log-foot">Vijay Barman · <a href="index.html?mode=choose"><span class="t-sea">Sail the sea version</span><span class="t-min">Try the game version</span></a></footer>
 </div>
 
+<script src="assets/page.js"></script>
 <script src="assets/gym.js"></script>
 <script src="assets/shore.js"></script>
 <script src="assets/repair.js"></script>
