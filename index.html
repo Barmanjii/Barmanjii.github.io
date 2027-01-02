@@ -33,7 +33,12 @@
     } catch (e) { }
     if (m === 'meme') { location.replace('meme.html'); return; }   // the memes are a page of their own
     if (q.get('view') === 'log') m = 'page';   // a one off plain view, not remembered
-    if (m !== 'page') d.classList.add('sea');
+    if (m !== 'page') {
+      d.classList.add('sea');
+      // The plain page never loads the game. The start of the download is asked for here, and the scripts run at the end of the page.
+      window.GAME = ['gym', 'growth', 'shore', 'repair', 'voyage'].map(function (n) { return 'assets/' + n + '.js'; });
+      GAME.forEach(function (src) { var l = document.createElement('link'); l.rel = 'preload'; l.as = 'script'; l.href = src; document.head.appendChild(l); });
+    }
     d.setAttribute('data-world', m === 'gym' ? 'gym' : 'sea');
     if (s === 'pixel' || s === 'anime') d.classList.add(s);
   })();
@@ -387,10 +392,9 @@
 </div>
 
 <script src="assets/page.js"></script>
-<script src="assets/gym.js"></script>
-<script src="assets/growth.js"></script>
-<script src="assets/shore.js"></script>
-<script src="assets/repair.js"></script>
-<script src="assets/voyage.js"></script>
+<script>
+  // async = false keeps them in order: voyage.js needs the others.
+  (window.GAME || []).forEach(function (src) { var s = document.createElement('script'); s.src = src; s.async = false; document.body.appendChild(s); });
+</script>
 </body>
 </html>

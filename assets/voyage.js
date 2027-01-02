@@ -4,18 +4,6 @@
   'use strict';
   var doc = document, html = doc.documentElement;
 
-  // Copy buttons work in both views, including inside an island panel.
-  doc.addEventListener('click', function (e) {
-    var b = e.target.closest && e.target.closest('.copy');
-    if (!b) return;
-    var label = b.querySelector('span') || b, text = b.getAttribute('data-copy');
-    var done = function () { label.textContent = 'Copied'; setTimeout(function () { label.textContent = 'Copy email'; }, 1600); };
-    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, function () { label.textContent = text; });
-    else label.textContent = text;
-  });
-
-  if (!html.classList.contains('sea')) return;
-
   /* ------------------------------------------------------------------ world */
   var WORLD = { w: 4000, h: 2800 };
   var OCEAN = 520;          // open water past the edge of the chart, before the sea ends
