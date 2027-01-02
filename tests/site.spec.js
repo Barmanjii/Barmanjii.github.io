@@ -20,10 +20,10 @@ const openGame = async (page, world, extra = '') => {
   await page.waitForFunction(() => window.__uptime);
 };
 
-test('first visit offers the three modes', async ({ page }) => {
+test('first visit offers the four modes', async ({ page }) => {
   await page.goto('/index.html');
   await expect(page.locator('#gate')).toBeVisible();
-  await expect(page.locator('#gate [data-mode]')).toHaveCount(3);
+  await expect(page.locator('#gate [data-mode]')).toHaveCount(4);
 });
 
 for (const world of WORLDS) {
@@ -330,6 +330,40 @@ test('plain page: the contents list follows the reading', async ({ page }) => {
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
 
+test('memes: the picker, the plain page and ?mode=meme all lead there', async ({ page }) => {
+  await page.goto('/index.html');
+  await page.locator('#gate [data-mode="meme"]').click();
+  await expect(page).toHaveURL(/meme\.html$/);
+  await page.goto('/index.html?mode=meme');
+  await expect(page).toHaveURL(/meme\.html$/);
+  await page.getByRole('link', { name: 'Serious version' }).click();
+  await page.getByRole('link', { name: 'See the meme version' }).click();
+  await expect(page.locator('#home-h')).toBeVisible();
+});
+
+test('memes: every piece of work on the plain page has one, with a translation', async ({ page }) => {
+  await page.goto('/index.html?mode=page');
+  const work = await page.locator('#log section.work').evaluateAll((l) => l.map((s) => s.id));
+  await page.goto('/meme.html');
+  for (const id of work) {
+    await expect(page.locator(`#${id} .pic`)).toBeVisible();
+    await page.locator(`#${id} summary`).click();
+    await expect(page.locator(`#${id} details p`)).toBeVisible();
+  }
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});
+
+test('memes: the sunglasses land and a full line is a bingo', async ({ page }) => {
+  await page.goto('/meme.html');
+  await expect(page.locator('.shades')).toHaveClass(/wait/);
+  await page.locator('#licenses .pic').evaluate((n) => n.scrollIntoView({ block: 'center', behavior: 'instant' }));
+  await expect(page.locator('.shades')).not.toHaveClass(/wait/);
+  await page.getByRole('button', { name: /^Hiking/ }).click();
+  await expect(page.locator('#bingo-say')).toHaveText('1 in common. Keep going.');
+  await page.getByRole('button', { name: /^Guitar/ }).click();
+  await expect(page.locator('#bingo-say')).toHaveText('Bingo! We would get along.');
+});
+
 test.describe('without JavaScript', () => {
   test.use({ javaScriptEnabled: false });
   test('the plain page still reads', async ({ page }) => {
@@ -338,8 +372,8 @@ test.describe('without JavaScript', () => {
   });
 });
 
-test('every local link, file and in-page anchor exists', async ({ page, request }) => {
-  await page.goto('/index.html?mode=page');
+for (const path of ['/index.html?mode=page', '/meme.html']) test(`every local link, file and in-page anchor exists: ${path}`, async ({ page, request }) => {
+  await page.goto(path);
   const { files, anchors } = await page.evaluate(() => {
     const files = new Set(), anchors = [];
     document.querySelectorAll('[href], [src]').forEach((n) => {
