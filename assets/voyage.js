@@ -1633,6 +1633,7 @@
   var KEYMAP = { ArrowUp: 'u', KeyW: 'u', ArrowDown: 'd', KeyS: 'd', ArrowLeft: 'l', KeyA: 'l', ArrowRight: 'r', KeyD: 'r' };
   addEventListener('keydown', function (e) {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (growth.isOpen()) { if (e.code === 'KeyK' && !e.repeat) growth.hide(); return; }   // Escape is the dialog's own
     var k = KEYMAP[e.code], inField = e.target && e.target.tagName === 'INPUT';
     if (e.code === 'KeyP' && !e.repeat) { setStyle(nextStyle()); e.preventDefault(); return; }
     if (mode === 'intro') {
@@ -1653,6 +1654,7 @@
       else if (mode === 'panel') { closePanel(); e.preventDefault(); }
       return;
     }
+    if (e.code === 'KeyK' && !e.repeat) { growth.show(); e.preventDefault(); return; }
     if (e.code === 'KeyM') { mode === 'chart' ? closeChart() : openChart(); e.preventDefault(); return; }
     if (mode === 'panel' && k && e.code.indexOf('Key') === 0) closePanel();
     if (mode === 'shore') { if (shore.key(e, k)) e.preventDefault(); return; }
@@ -1799,6 +1801,7 @@
     clone.querySelectorAll('[id]').forEach(function (n) { n.removeAttribute('id'); });
     var hd = clone.querySelector('h2, h3'); if (hd) hd.id = 'panel-title';
     var lo = clone.querySelector('.lore'); if (lo && G.lore && G.lore[id]) lo.textContent = G.lore[id];
+    el.panelBody.appendChild(growth.strip(id, !visited[id]));
     el.panelBody.appendChild(clone);
     el.panelBody.scrollTop = 0;
     var first = !visited[id];
@@ -2428,6 +2431,7 @@
     get keys() { return keys; }, set keys(o) { keys = o; },
     get ctx() { return ctx; }, get crew() { return crewId; }, get visited() { return visited; }, get particles() { return particles; },
     el: el, isle: function (id) { return byId[id]; }, sailTo: sailTo, openIsle: openIsle, toast: toast, burst: burst, sharpen: sharpen, paintIsle: paintIsle,
+    get text() { return G.text; }, go: function (id) { if (mode === 'panel') closePanel(); if (mode === 'arrive') cancelArrival(); sailTo(id); },
     edge: edge, margin: margin, relTh: relTh, distSq: distSq, steerRound: steerRound, isles: function () { return ISLES; },
     paintLand: function (c, is) { LAND[is.id].paint(c, is); }, chest: chest, drawShip: drawShip, hexRgb: hexRgb,
     zoomIn: function (across, down) { zoomTo = clamp(Math.min(W / across, (H - 230) / down) / zoomBase, 1.1, 2.4); }, zoomOut: function () { zoomTo = 1; }
@@ -2511,7 +2515,7 @@
     overlay: function () { drawClouds(); },
     drawAvatar: function (c, t, s, crew, pose) { drawShip(c, t, s, crew, pose); },
     pose: shipPose, move: seaMove, collide: seaCollide, obstacles: seaObstacles, trail: seaTrail,
-    ashore: true, panelZoom: 1.45, top: function () { return repair.top(MAXV); }, bump: function (th, soft) { repair.bump(th, soft); }, shake: function () { return repair.shake(); },
+    ashore: true, panelZoom: 1.45, top: function () { return repair.top(MAXV * growth.speed()); }, bump: function (th, soft) { repair.bump(th, soft); }, shake: function () { return repair.shake(); },
     atEnd: function () { if (!seenEnd) { seenEnd = true; toast('The end of the sea. Even the map stops here.'); } },
     tick: function (dt) { CLOUDS.forEach(function (c) { c.x += dt * 9; if (c.x > WORLD.w + 300) c.x = -300; }); repair.tick(dt); },
     reset: function () { shore.off(); repair.reset(); },
@@ -2550,6 +2554,7 @@
     lwk: function () { return LWK; },
     st: function () { return { mode: mode, near: lastNear, auto: auto, pixel: pixel, anime: anime, style: style, crew: crewId, visited: visited, at: arrival ? arrival.id : openId }; }
   };
+  var growth = E.growth = window.UptimeGrowth(kit, E);
   var shore = window.UptimeShore(kit, E), repair = window.UptimeRepair(kit, E);
   var WORLDS = Object.create(null); WORLDS.sea = SEA;
 
@@ -2635,7 +2640,7 @@
     }
     if (q.get('chart') === '1') openChart();
     if (q.get('debug') === '1') window.__uptime = { ship: ship, sailTo: sailTo, auto: function () { return auto; }, mode: function () { return mode; },
-      isles: function () { return ISLES; }, rocks: ROCKS, serpent: SERPENT, shore: shore, repair: repair, bounds: function () { return G.bounds; }, obst: function () { return G.obstacles(); }, step: function (n, dt) { for (var i = 0; i < n; i++) { T += dt; update(dt); } } };
+      isles: function () { return ISLES; }, rocks: ROCKS, serpent: SERPENT, shore: shore, repair: repair, growth: growth, bounds: function () { return G.bounds; }, obst: function () { return G.obstacles(); }, step: function (n, dt) { for (var i = 0; i < n; i++) { T += dt; update(dt); } } };
     requestAnimationFrame(function (n) { last = n; requestAnimationFrame(frame); });
   }
 

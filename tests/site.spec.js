@@ -215,6 +215,50 @@ test('sea: a click on the chart sails to the end of the ocean and no further', a
   expect(r.dy).toBeGreaterThanOrEqual(0); expect(r.dy).toBeLessThan(120);
 });
 
+const visit = (page, ids) => page.addInitScript((v) => localStorage.setItem('uptime.visited', JSON.stringify(v)), ids);
+const PLACES = ['home', 'two-regions', 'offline', 'gateway', 'licenses', 'discovery', 'backend', 'shipyard', 'skills', 'life', 'ai', 'contact'];
+
+test('skills: opening a place unlocks its real skills and upgrades the ship', async ({ page }) => {
+  await openGame(page, 'sea');
+  const speed = () => page.evaluate(() => window.__uptime.growth.speed());
+  expect(await speed()).toBe(1);
+  await page.evaluate(landOn, 'two-regions');
+  await page.locator('#ashore-skip').click();
+  await expect(page.locator('.gain.new .chips li')).toHaveText(['AWS', 'Terraform', 'Serverless']);
+  expect(await speed()).toBeGreaterThan(1);
+  await page.locator('.gain button').click();
+  await expect(page.locator('#growth')).toBeVisible();
+  await expect(page.locator('#growth-list > .got')).toHaveCount(1);
+  await expect(page.locator('#growth-list > .got .growth-learned')).toContainText('Plan the move before the first copy');
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#growth')).toBeHidden();
+  await expect(page.locator('#panel')).toBeVisible();   // Escape closes the map only
+});
+
+test('skills: the map opens with K, sails to a locked place, and every skill is on the plain page', async ({ page }) => {
+  await openGame(page, 'sea');
+  await page.keyboard.press('k');
+  await expect(page.locator('#growth-list > li')).toHaveCount(12);
+  await expect(page.locator('#growth-card .links')).toHaveCount(0);
+  await page.locator('#growth-list button', { hasText: 'Lighthouse Rock' }).click();
+  await expect(page.locator('#growth')).toBeHidden();
+  expect(await page.evaluate(() => window.__uptime.auto().isle)).toBe('gateway');
+  const missing = await page.evaluate(() => {
+    const u = window.__uptime.growth.skills, text = document.getElementById('log').textContent;
+    return Object.keys(u).filter((id) => !['shipyard', 'contact'].includes(id)).flatMap((id) => (u[id].length ? u[id] : ['nothing at ' + id])).filter((s) => !text.includes(s));
+  });
+  expect(missing).toEqual([]);
+});
+
+test('skills: opening everything earns the captain card', async ({ page }) => {
+  await visit(page, PLACES);
+  await openGame(page, 'sea');
+  await page.locator('#open-growth').click();
+  await expect(page.locator('#growth-card.got')).toContainText('Full-stack captain');
+  await expect(page.locator('#growth-card a')).toHaveCount(2);
+  expect(await page.evaluate(() => document.getElementById('growth').scrollWidth <= document.getElementById('growth').clientWidth)).toBe(true);
+});
+
 test('crew names saved by an earlier visit still work', async ({ page }) => {
   await openGame(page, 'sea', '&crew=mira');
   await expect(page.locator('input[name="crew"]:checked')).toHaveValue('boa');
