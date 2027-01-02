@@ -86,6 +86,7 @@
     </div>
     <nav class="hud-btns" aria-label="Quick links">
       <button class="chip" type="button" id="open-chart" aria-keyshortcuts="M"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z"/><path d="M9 4v14M15 6v14"/></svg><span data-gym="Map">Chart</span><kbd>M</kbd></button>
+      <button class="chip" type="button" id="open-growth" aria-keyshortcuts="K" aria-label="Skill map (K)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.7 5.6 6.1.8-4.5 4.2 1.1 6.1L12 16.8 6.6 19.7l1.1-6.1L3.2 9.4l6.1-.8z"/></svg><span>Skills</span><kbd>K</kbd></button>
       <button class="chip" type="button" id="open-crew" aria-label="Change captain and art style"><canvas class="badge" id="crew-badge" width="52" height="52" aria-hidden="true"></canvas><span>Crew</span></button>
       <button class="chip" type="button" id="toggle-style" aria-keyshortcuts="P" aria-label="Switch to pixel art (P)"><svg class="ic-pixel" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"/></svg><svg class="ic-anime" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5l2.3 5.4 5.6-2.3-2.4 5.5 4.5 1.9-4.5 1.9 2.4 5.5-5.6-2.3L12 21.5l-2.3-5.4-5.6 2.3 2.4-5.5L2 11l4.5-1.9-2.4-5.5 5.6 2.3z"/></svg><svg class="ic-paint" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4l5 5-9 9H6v-5z"/><path d="M4 21h7"/></svg><span id="style-label">Pixel art</span><kbd>P</kbd></button>
       <button class="chip" type="button" id="open-mode" aria-label="Change mode: sea, gym or plain page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l9 5-9 5-9-5z"/><path d="M3 12.5l9 5 9-5"/><path d="M3 17l9 5 9-5"/></svg><span>Mode</span></button>
@@ -146,6 +147,19 @@
     </div>
   </div>
 
+  <dialog class="growth" id="growth" aria-labelledby="growth-h">
+    <div class="growth-top">
+      <h2 id="growth-h">Skill map</h2>
+      <button class="x" type="button" id="growth-close" aria-label="Close (Esc)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+      <p>A log of what I have built and learned so far. Open a place to light it up.</p>
+      <p class="growth-n" id="growth-n"></p>
+    </div>
+    <div class="growth-stats" id="growth-stats"></div>
+    <ol class="growth-list" id="growth-list"></ol>
+    <div class="growth-card" id="growth-card"></div>
+    <p class="growth-foot">Rather not play? <a href="index.html?mode=page">Everything is on the plain page</a>.</p>
+  </dialog>
+
   <div class="intro" id="intro" role="dialog" aria-modal="true" aria-labelledby="intro-h" hidden>
     <div class="gate" id="gate" hidden>
       <p class="kicker">Vijay Barman · Software engineer · Robotics</p>
@@ -176,6 +190,7 @@
           <li><span><kbd>E</kbd></span><span data-gym="train at a station">land on an island, then dig at the X</span></li>
           <li class="gym-only"><span><kbd>Space</kbd></span><span>jump</span></li>
           <li class="sea-only"><span><kbd>R</kbd></span><span>send the parrot for repairs</span></li>
+          <li><span><kbd>K</kbd></span><span>see your skill map</span></li>
           <li><span><kbd>M</kbd></span><span data-gym="open the map">open the chart</span></li>
         </ul>
         <p class="touch-note" data-gym="Tap the floor to walk. Tap a station to train there.">Tap the sea to sail. Tap an island to land on it, then dig at the X.</p>
@@ -371,6 +386,7 @@
 
 <script src="assets/page.js"></script>
 <script src="assets/gym.js"></script>
+<script src="assets/growth.js"></script>
 <script src="assets/shore.js"></script>
 <script src="assets/repair.js"></script>
 <script src="assets/voyage.js"></script>

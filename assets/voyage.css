@@ -143,6 +143,46 @@ html.anime .game .jump { border-radius: 3px; border-width: 2.5px; }
 .chart-list .tick { flex: none; width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--ink); display: grid; place-items: center; font: 700 0.75rem/1 var(--mono); background: #fff; }
 .chart-list .seen .tick { background: var(--green); color: #fff; }
 
+/* ---------- the skill map ---------- */
+.growth { width: min(760px, calc(100% - 24px)); max-height: calc(100% - 24px); margin: auto; padding: 20px 24px 24px; overflow-y: auto; overscroll-behavior: contain; border: 3px solid var(--ink); border-radius: 18px; background: var(--paper); color: var(--ink); box-shadow: 0 6px 0 var(--ink); user-select: text; -webkit-user-select: text; }
+.growth[open] { animation: pop .25s ease-out; }
+.growth::backdrop { background: rgba(14, 40, 62, 0.55); }
+.growth-top { position: relative; padding-right: 54px; }
+.growth-top h2 { margin: 0; font: 400 2.1rem/1 var(--pirate); }
+.growth-top p { margin: 8px 0 0; }
+.growth-top .growth-n { margin-top: 2px; color: var(--muted); font-size: 0.95rem; }
+.growth-top .x { position: absolute; top: 0; right: 0; }
+.growth-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px 20px; margin: 18px 0 6px; padding: 14px 0; border-block: 2px dashed var(--line); }
+.growth-stats div { display: flex; align-items: center; gap: 12px; font-weight: 600; }
+.pips { display: flex; flex-wrap: wrap; gap: 4px; }
+.pips i { width: 13px; height: 13px; border: 2px solid var(--ink); border-radius: 50%; background: #fff; }
+.pips .on { background: var(--gold); }
+/* the voyage as a dotted line: a red cross where nothing is opened yet, gold where it is */
+.growth-list { list-style: none; margin: 0; padding: 0; }
+.growth-list > li { position: relative; padding: 14px 0 14px 38px; }
+.growth-list > li::before { content: ""; position: absolute; left: 10px; top: 0; bottom: 0; border-left: 2px dashed var(--line); }
+.growth-list > li:first-child::before { top: 24px; }
+.growth-list > li::after { content: ""; position: absolute; left: 1px; top: 15px; width: 20px; height: 20px; background: linear-gradient(45deg, transparent 41%, var(--red) 41% 59%, transparent 59%), linear-gradient(-45deg, transparent 41%, var(--red) 41% 59%, transparent 59%), var(--paper); }
+.growth-list > .got::after { box-sizing: border-box; border: 2px solid var(--ink); border-radius: 50%; background: var(--gold); }
+.growth-place { font: 400 1.35rem/1.15 var(--pirate); }
+.growth-list > li:not(.got) .growth-place { color: var(--muted); }
+.growth-work { margin: 2px 0 0; font-weight: 600; }
+.growth-learned { margin: 4px 0 0; color: var(--muted); font-size: 0.95rem; }
+.growth .chips, .gain .chips { margin-top: 8px; }
+.growth .skip, .gain .skip { margin: 0; padding: 0; min-height: 32px; }
+.growth-card { margin-top: 12px; padding: 16px 18px; border: 2px dashed var(--line); border-radius: 12px; color: var(--muted); }
+.growth-card b { font: 400 1.6rem/1.1 var(--pirate); }
+.growth-card p { margin: 4px 0 0; }
+.growth-card .links { margin-top: 14px; }
+.growth-card.got { border: 2.5px solid var(--ink); background: var(--gold); color: var(--ink); }
+.growth-foot { margin: 16px 0 0; font-size: 0.95rem; }
+.gain { margin: 0 0 20px; padding: 12px 14px 8px; border: 2px solid var(--ink); border-radius: 12px; background: var(--paper-2); }
+.gain p { margin: 8px 0 0; font-size: 0.95rem; }
+.gain.new { background: #ffe39a; }
+.gain.new .chips li { animation: gained .4s ease-out backwards; }
+.gain.new .chips li:nth-child(2) { animation-delay: .1s; } .gain.new .chips li:nth-child(3) { animation-delay: .2s; } .gain.new .chips li:nth-child(n+4) { animation-delay: .3s; }
+@keyframes gained { from { transform: scale(.5); opacity: 0; } }
+
 /* ---------- intro ---------- */
 .intro { position: absolute; inset: 0; display: grid; place-items: center; padding: 16px; background: linear-gradient(180deg, rgba(14, 52, 82, 0.2), rgba(14, 52, 82, 0.5)); overflow-y: auto; }
 .intro.leaving { animation: fade-out .45s ease forwards; }
@@ -287,7 +327,7 @@ html[data-world=gym] .game .go:hover { background: #343a42; }
   .chip span, .chip kbd { display: none; }
   .hint { display: none; }
   .hud-top { flex-wrap: wrap; }
-  .toast { top: 204px; width: max-content; }
+  .toast { top: 250px; width: max-content; }
   .hull { order: 3; width: 104px; margin: -92px 0 0; padding: 6px 8px 7px; font-size: 0.7rem; }
   .call { margin: 14px 0 0 -10px; }
   .call kbd, .ashore kbd { display: none; }
@@ -336,6 +376,8 @@ html.pixel .game { --pirate: "Pixelify Sans", "Courier New", monospace; --chunk:
 html.pixel .game :is(.plate, .hull, .hull i, .call, .chip, .compass, .btn, .x, .land, .toast, .hint, kbd, .keys li, .chart-list button, .chart-list .tick, .chart-map, .found i, .opt canvas, .chip .badge, .chips li, .steps li, .skills div, .tags li, .go, .poster-pic, .status) { border-radius: 0; }
 html.pixel .game :is(.plate, .hull, .chip, .compass, .hint, .toast) { border-color: var(--wood); background-color: var(--cream); box-shadow: 3px 3px 0 var(--wood); }
 html.pixel .game .toast { background: var(--gold); }
+html.pixel .game .growth { border-color: var(--wood); background: var(--cream); }
+html.pixel .game :is(.growth, .gain, .growth-card, .pips i) { border-radius: 0; }
 html.pixel .game :is(.intro-card, .chart-card) { border-radius: 0; border: 4px solid var(--wood); background: var(--cream); box-shadow: 0 0 0 4px var(--wood-2), 0 0 0 8px var(--wood), 10px 14px 0 8px rgba(20, 12, 6, 0.35); }
 html.pixel .game .panel { background: var(--cream); border-left: 6px solid var(--wood); box-shadow: -6px 0 0 var(--wood-2), -10px 0 0 var(--wood); }
 html.pixel .game .panel-foot { background: var(--cream); }
@@ -452,6 +494,8 @@ html.anime .game .intro-copy h1 { font-weight: 400; font-size: clamp(1.8rem, 3.4
 html.anime .game .keys li { border-style: solid; box-shadow: none; }
 html.anime .game .opt input:checked ~ canvas { background-color: var(--gold); box-shadow: 0 0 0 3px var(--ink), 5px 6px 0 3px var(--ink); }
 html.anime .game .chart-map { border-radius: 0; }
+html.anime .game :is(.growth, .gain, .growth-card) { border-radius: 3px; }
+html.anime .game :is(.growth-place, .growth-card b, .growth-top h2) { font-weight: 400; letter-spacing: 0; }
 html.anime .game .status { border-radius: 0; }
 html.anime .game .go { border-radius: 3px; }
 @media (max-width: 760px) {

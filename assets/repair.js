@@ -15,7 +15,7 @@ window.UptimeRepair = function (k, E) {
     if (into < (soft ? 150 : 70) || now - lastHit < 0.7) return;
     if (E.mode !== 'sail' || (E.auto && E.auto.isle)) return;   // on a set course the crew know what they are doing
     lastHit = now;
-    hp = Math.max(0, hp - Math.round(k.clamp((into - 40) / 280 * 26, 5, 26) * (soft ? 0.5 : 1)));
+    hp = Math.max(0, hp - Math.round(k.clamp((into - 40) / 280 * 26, 5, 26) * (soft ? 0.5 : 1) * E.growth.armour()));
     knock = [nx * into * 0.9, ny * into * 0.9 * SQ]; ship.v *= 0.25; quake = k.still ? 0 : k.clamp(into / 320, 0.3, 1) * (soft ? 5 : 11);
     var x = ship.x - nx * 34, y = ship.y - ny * 34 * SQ;
     for (var i = 0; i < (soft ? 12 : 26); i++) E.particles.push({ x: x, y: y - 6, vx: nx * 90 + (Math.random() - 0.5) * 260, vy: -70 - Math.random() * 190, life: 0.6 + Math.random() * 0.5, age: 0,
@@ -64,11 +64,11 @@ window.UptimeRepair = function (k, E) {
         to('come');
       }
     } else if (job === 'come') {
-      sail(ship.x, ship.y, gap < 260 ? 150 : 460, dt);
+      sail(ship.x, ship.y, gap < 260 ? 150 : 460 * E.growth.help(), dt);
       if (gap < 150 || (gap < 330 && on > 7) || on > 12) to('fix');
     } else {
       boat.v *= Math.exp(-dt * 4);
-      hp = Math.min(100, hp + dt * 36); hud();
+      hp = Math.min(100, hp + dt * 36 * E.growth.help()); hud();
       if (!k.still && Math.random() < dt * 16) E.particles.push({ x: ship.x + (Math.random() - 0.5) * 60, y: ship.y - 14, vx: (Math.random() - 0.5) * 150, vy: -120 - Math.random() * 90, life: 0.45, age: 0, c: Math.random() < 0.5 ? '#ffcf3f' : '#fff', r: 0, s: 0.5 });
       if (hp >= 100) { bird = null; to('roam'); E.toast('Good as new. Sail safe.'); }
     }
