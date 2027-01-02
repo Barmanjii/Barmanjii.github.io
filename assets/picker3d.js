@@ -229,7 +229,7 @@
     var palm = function (x, z, h, lean, spin) {
       var px = ix + x, pz = iz + z, k, s = 4;
       for (k = 0; k < s; k++) {
-        var t0 = k / s, t1 = (k + 1) / s;
+        var t0 = k / s;
         g.at(T(px + lean * t0 * t0, gy + h * t0, pz)).cyl(0.017 - k * 0.002, 0.015 - k * 0.002, 0, h / s + 0.004, 6, C.trunk, C.trunk);
       }
       var top = [px + lean, gy + h, pz];
@@ -561,7 +561,7 @@
 
     var running = false, raf = 0, last = 0, dive = null, dead = false, shown = false;
     var ptr = { x: -1, y: -1, on: false }, tiltDev = null, tilt0 = null;
-    var cw = 0, chh = 0, scale = 1, frames = [], fails = 0;
+    var cw = 0, chh = 0, scale = 1, frames = [];
     addEventListener('pointermove', function (e) { ptr.x = e.clientX; ptr.y = e.clientY; ptr.on = e.pointerType === 'mouse'; }, { passive: true });
     document.addEventListener('pointerleave', function () { ptr.on = false; });
     addEventListener('deviceorientation', function (e) {
