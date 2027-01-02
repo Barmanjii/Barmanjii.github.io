@@ -1,7 +1,19 @@
-/* The plain page: a small ship on the contents list shows which section you are reading. */
+/* The plain page: a small ship on the contents list shows which section you are reading.
+   The copy buttons are here too, because the game shows the same text in its panels. */
 (function () {
   'use strict';
   var doc = document, list = doc.getElementById('course');
+
+  // Copy buttons work in both views, including inside an island panel.
+  doc.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('.copy');
+    if (!b) return;
+    var label = b.querySelector('span') || b, text = b.getAttribute('data-copy');
+    var done = function () { label.textContent = 'Copied'; setTimeout(function () { label.textContent = 'Copy email'; }, 1600); };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, function () { label.textContent = text; });
+    else label.textContent = text;
+  });
+
   if (doc.documentElement.classList.contains('sea')) return;
   var ship = list.querySelector('.course-ship'), links = [].slice.call(list.querySelectorAll('a')), now = null, due = false;
   var parts = links.map(function (a) { return doc.getElementById(a.getAttribute('href').slice(1)); });

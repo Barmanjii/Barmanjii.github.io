@@ -319,6 +319,17 @@ test('plain page shows the work without the game', async ({ page }) => {
   await expect(page.locator('#log section.work')).toHaveCount(6);
 });
 
+test('plain page does not download the game, and its copy button still works', async ({ page }) => {
+  const scripts = [];
+  page.on('request', (r) => { if (r.resourceType() === 'script') scripts.push(new URL(r.url()).pathname); });
+  await page.addInitScript(() => Object.defineProperty(navigator, 'clipboard', { value: { writeText: (t) => { window.copied = t; return Promise.resolve(); } } }));
+  await page.goto('/index.html?mode=page');
+  await page.locator('#contact .copy').click();
+  await expect(page.locator('#contact .copy')).toHaveText('Copied');
+  expect(await page.evaluate(() => window.copied)).toContain('@');
+  expect(scripts).toEqual(['/assets/page.js']);
+});
+
 test('plain page: the contents list follows the reading', async ({ page }) => {
   await page.goto('/index.html?mode=page');
   const now = page.locator('#course [aria-current]');
