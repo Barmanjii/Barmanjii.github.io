@@ -433,7 +433,7 @@ window.UptimeGym = function (k) {
         rect(c, 30, 26 - 50, 9, 12, 2); fs(c, '#fff', 1.1); rect(c, 48, 26 - 48, 9, 12, 2); fs(c, '#fff', 1.1);
       },
       fx: function (c, is, t) {
-        var D = dpt(is), b = Math.sin(t * 2.4) * 3, x = 44, y = -62 + b;
+        var b = Math.sin(t * 2.4) * 3, x = 44, y = -62 + b;
         rect(c, x - 22, y - 16, 44, 24, 8); fs(c, '#fff', 1.6);
         c.beginPath(); c.moveTo(x - 6, y + 8); c.lineTo(x - 12, y + 16); c.lineTo(x + 2, y + 8); c.closePath(); fs(c, '#fff', 0);
         txt(c, 'HI!', x, y - 3, 17, ORANGE);
@@ -458,7 +458,7 @@ window.UptimeGym = function (k) {
   }
   function fx(c, is, t) { var f = ST[is.id].fx; if (f) f(c, is, t); }
   // A medal on every station you have trained at.
-  function mark(c, is, t) {
+  function mark(c, is) {
     var x = -is.r * 0.7, y = dpt(is) * 0.55;
     c.beginPath(); c.moveTo(x - 6, y - 30); c.lineTo(x - 2, y - 14); c.lineTo(x + 2, y - 14); c.lineTo(x + 6, y - 30); c.closePath(); fs(c, '#3a73c4', 1.2);
     c.beginPath(); c.arc(x, y - 8, 9, 0, TAU); fs(c, '#ffcf3f', 1.6);

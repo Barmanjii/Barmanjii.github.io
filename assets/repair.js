@@ -2,7 +2,7 @@
    send the parrot and it comes over and fixes you. The ship never sinks, it only gets slower. */
 window.UptimeRepair = function (k, E) {
   'use strict';
-  var ship = k.ship, SQ = k.SQ, WORLD = k.WORLD, TAU = Math.PI * 2, box = k.doc.getElementById('hull');
+  var ship = k.ship, SQ = k.SQ, TAU = Math.PI * 2, box = k.doc.getElementById('hull');
   var ui = { bar: k.doc.getElementById('hull-bar'), n: k.doc.getElementById('hull-n'), call: k.doc.getElementById('call-parrot'), text: k.doc.getElementById('call-text') };
   var hp = 100, knock = [0, 0], quake = 0, lastHit = -9, told = false, job = 'roam', jobT = 0, bird = null, leg = 0;
   var ROAM = [[1150, 1080], [2350, 1080], [3080, 1330], [2560, 1880], [2060, 2520], [1230, 1850], [380, 2050], [350, 1050], [1330, 420]];

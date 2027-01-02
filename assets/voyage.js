@@ -1069,7 +1069,7 @@
       var sa = -2.5 + EXPH * 3.2;
       pts = front ? [[sx, -19], [sx + Math.cos(sa) * 4.6, -19 + Math.sin(sa) * 4.6], [sx + Math.cos(sa) * 9, -19 + Math.sin(sa) * 9]] : [[sx, -19], [sx + 4, -21], [sx + 7.5, -23]];
     }
-    else if (pose === 'punch') { var ex = reduceMotion ? 0 : Math.max(0, Math.sin(t * 7) * (front ? 1 : -1)); pts = [[sx, -19], [sx + 1.6 + ex * 3.4, -16.5 - ex * 2], [sx + 4 + ex * 6.5, -22.5 + ex * 0.5]]; }
+    else if (pose === 'punch') { var hit = reduceMotion ? 0 : Math.max(0, Math.sin(t * 7) * (front ? 1 : -1)); pts = [[sx, -19], [sx + 1.6 + hit * 3.4, -16.5 - hit * 2], [sx + 4 + hit * 6.5, -22.5 + hit * 0.5]]; }
     else if (pose === 'dig') { shovel = [[1, -23 + EXPH * 3], [14, 1 - EXPH * 10]]; var sk = front ? 0.62 : 0.3; pts = [[sx, -19], [sx + 2.4, -14.5], [lerp(shovel[0][0], shovel[1][0], sk), lerp(shovel[0][1], shovel[1][1], sk)]]; }
     else if (pose === 'drink' && front) pts = [[sx, -19], [sx + 3.8, -14 - EXPH * 3], [sx + 2.4 + EXPH * 1.4, -12 - EXPH * 12]];
     else pts = [[sx, -19], [sx + 2.2, -14], [sx + 3, -10]];
