@@ -1,4 +1,5 @@
 /* Growing as you go. Every place opened adds its real skills to the skill map and one upgrade to the ship.
+   Every exercise finished in the gym adds muscle, which makes digging quicker.
    The skills are read from the page itself, so the map never says anything the plain page does not. */
 window.UptimeGrowth = function (k, E) {
   'use strict';
@@ -22,6 +23,16 @@ window.UptimeGrowth = function (k, E) {
   skills.skills = [].reduce.call($('skills').querySelectorAll('.skills p'), function (all, p) { return all.concat(p.textContent.split(/,\s*(?![^(]*\))/)); }, [])
     .filter(function (s) { var name = s.split(' (')[0]; return !TOUR.some(function (id) { return id !== 'skills' && skills[id].indexOf(name) >= 0; }); });
 
+  var trained = {};
+  try { (JSON.parse(localStorage.getItem('uptime.trained') || '[]') || []).forEach(function (id) { if (TOUR.indexOf(id) >= 0) trained[id] = 1; }); } catch (e) { }
+  function reps() { return Object.keys(trained).length; }
+  function strength() { return reps() / TOUR.length; }
+  function train(id) {
+    if (trained[id]) return;
+    trained[id] = 1; E.muscle(strength());
+    try { localStorage.setItem('uptime.trained', JSON.stringify(Object.keys(trained))); } catch (e) { }
+  }
+
   function has(id) { return !!E.visited[id]; }
   function places(stat) { return TOUR.filter(function (id) { return GIFT[id] && GIFT[id][0] === stat; }); }
   function level(stat) { return places(stat).filter(has).length; }
@@ -35,6 +46,7 @@ window.UptimeGrowth = function (k, E) {
     box.appendChild(make('b', '', first ? 'Unlocked' : 'You have'));
     box.appendChild(chips(id));
     if (g) box.appendChild(make('p', '', g[1] + ': ' + EFFECT[g[0]] + '.'));
+    if (E.gym) box.appendChild(make('p', '', trained[id] ? E.name + ' is stronger: ' + reps() + ' of ' + TOUR.length + '. Digging takes less time.' : 'Finish the exercise here to build muscle.'));
     more.type = 'button'; more.addEventListener('click', show); box.appendChild(more);
     return box;
   }
@@ -70,6 +82,7 @@ window.UptimeGrowth = function (k, E) {
     ui.n.textContent = got.length + ' of ' + TOUR.length + ' places opened' + (n ? ', ' + n + (n === 1 ? ' thing' : ' things') + ' unlocked' : '');
     ui.stats.textContent = ''; ui.list.textContent = ''; ui.card.textContent = '';
     for (var s in STATS) ui.stats.appendChild(stat(STATS[s], level(s), places(s).length));
+    ui.stats.appendChild(stat('Strength', reps(), TOUR.length));
     TOUR.forEach(function (id) { ui.list.appendChild(entry(id)); });
     ui.card.className = 'growth-card' + (left ? '' : ' got');
     ui.card.appendChild(make('b', '', 'Full-stack captain'));
@@ -83,7 +96,7 @@ window.UptimeGrowth = function (k, E) {
   ui.box.addEventListener('click', function (e) { if (e.target === ui.box) hide(); });
 
   return {
-    strip: strip, show: show, hide: hide, isOpen: function () { return ui.box.open; }, skills: skills, level: level,
+    train: train, strength: strength, strip: strip, show: show, hide: hide, isOpen: function () { return ui.box.open; }, skills: skills, level: level,
     speed: function () { return 1 + level('speed') * 0.05; },
     armour: function () { return Math.pow(0.8, level('hull')); },
     help: function () { return 1 + level('help') * 0.3; }

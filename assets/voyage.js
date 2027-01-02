@@ -1025,6 +1025,7 @@
   var BARS = { squat: 1, deadlift: 1, press: 1, pulldown: 1 };
   // In a gym station the crew use real kit: a longer bar with bigger plates, and the tower's own cables.
   var KIT = null, BARY = 0, AIR = false;
+  var BUFF = 0;   // 0 to 1: how much muscle the training has put on (assets/growth.js)
   function barbell(c, y, pose) {
     var bx = 1, half = KIT ? KIT.half : 13, pr = KIT ? KIT.plate : 4.6, pw = KIT ? 3.4 : 2.8;   // the bar sits across the body, not on one hand
     BARY = y;
@@ -1046,7 +1047,7 @@
   }
   function dot(c, x, y, r, col) { c.beginPath(); c.arc(x, y, r, 0, TAU); c.fillStyle = col || OL; c.fill(); }
   function arm(c, t, pose, col, hand, front) {
-    var sx = front ? 2.5 : -0.5, pts, bell = false, shovel = null;
+    var sx = front ? 2.5 + BUFF * 2.2 : -0.5 - BUFF * 3.4, pts, bell = false, shovel = null;
     if (pose === 'helm') pts = [[sx, -19], [sx + 5, -15.5], [sx + 9.5, -16.5 + (front ? 0 : 1.5)]];
     else if (pose === 'wave' && front) { var w = reduceMotion ? 0 : Math.sin(t * 9) * 2.2; pts = [[sx, -19], [sx + 4.5, -24], [sx + 6 + w, -30]]; }
     else if (pose === 'lift') {
@@ -1077,7 +1078,8 @@
       c.save(); c.translate(shovel[1][0], shovel[1][1]); c.rotate(Math.atan2(shovel[1][1] - shovel[0][1], shovel[1][0] - shovel[0][0]));
       rect(c, -1, -2.8, 7, 5.6, 2); fs(c, '#aab4bd', 1); c.restore();
     }
-    limb(c, pts, col, 3.2);
+    limb(c, pts, col, 3.2 + BUFF * 2);
+    if (BUFF > 0.15) { c.beginPath(); c.arc((pts[0][0] + pts[1][0]) / 2, (pts[0][1] + pts[1][1]) / 2, 1.6 + BUFF * 2.3, 0, TAU); c.fillStyle = col; c.fill(); }   // the biceps
     var e = pts[pts.length - 1];
     if (bell) {
       c.beginPath(); c.rect(e[0] - 4.2, e[1] - 0.8, 8.4, 1.6); fs(c, '#9aa3ad', 0.7);
@@ -1117,7 +1119,10 @@
     limb(c, [[-2.4, -9], [-2.8 + a, -2 - l1]], col, 3.4); limb(c, [[2.4, -9], [2.8 - a, -2 - l2]], col, 3.4);
     rect(c, -6 + a, -3 - l1, 5.4, 3, 1.2); fs(c, boot, 1); rect(c, 0.6 - a, -3 - l2, 5.4, 3, 1.2); fs(c, boot, 1);
   }
-  function torso(c) { c.beginPath(); c.moveTo(-6.5, -7.5); c.lineTo(-5.4, -19.5); c.quadraticCurveTo(0, -22.5, 5.4, -19.5); c.lineTo(6.5, -7.5); c.quadraticCurveTo(0, -6, -6.5, -7.5); c.closePath(); }
+  // Shoulders grow wider with training. The path is scaled, the outline is not.
+  function broad(c, path) { c.save(); c.scale(1 + BUFF * 0.42, 1); path(); c.restore(); }
+  function torso(c) { broad(c, function () { torsoPath(c); }); }
+  function torsoPath(c) { c.beginPath(); c.moveTo(-6.5, -7.5); c.lineTo(-5.4, -19.5); c.quadraticCurveTo(0, -22.5, 5.4, -19.5); c.lineTo(6.5, -7.5); c.quadraticCurveTo(0, -6, -6.5, -7.5); c.closePath(); }
   var CREW_DRAW = {
     barman: function (c, t, pose) {
       var skin = '#b9805a', coat = '#c8372d';
@@ -1169,7 +1174,7 @@
       arm(c, t, pose, skin, skin, false);
       legs(c, skin, '#f4f6f7');
       c.beginPath(); c.moveTo(-6.4, -12.6); c.lineTo(6.4, -12.6); c.lineTo(6.2, -6.4); c.lineTo(0.9, -6.4); c.lineTo(0, -8.8); c.lineTo(-0.9, -6.4); c.lineTo(-6.2, -6.4); c.closePath(); fs(c, '#22262b', 1.2);
-      c.beginPath(); c.moveTo(-6.3, -11.4); c.lineTo(-6.6, -19); c.quadraticCurveTo(0, -22.8, 6.6, -19); c.lineTo(6.3, -11.4); c.quadraticCurveTo(0, -10.2, -6.3, -11.4); c.closePath(); fs(c, '#e0442f', 1.4);
+      broad(c, function () { c.beginPath(); c.moveTo(-6.3, -11.4); c.lineTo(-6.6, -19); c.quadraticCurveTo(0, -22.8, 6.6, -19); c.lineTo(6.3, -11.4); c.quadraticCurveTo(0, -10.2, -6.3, -11.4); c.closePath(); }); fs(c, '#e0442f', 1.4);
       dot(c, 2.6, -16.4, 1.3, '#fff');
       dot(c, -0.8, -27.6, 7.2, '#1b1410');
       c.beginPath(); c.arc(0.6, -27, 6.6, 0, TAU); fs(c, skin, 1.3);
@@ -1184,7 +1189,7 @@
       c.beginPath(); c.moveTo(-4, -33); c.quadraticCurveTo(-14, -31 + sw, -12 + sw, -13); c.quadraticCurveTo(-8, -20, -3, -27); c.closePath(); fs(c, hair, 1.2);
       arm(c, t, pose, skin, skin, false);
       legs(c, '#22262b', '#f4f6f7');
-      c.beginPath(); c.moveTo(-6, -9); c.lineTo(-5.2, -19.5); c.quadraticCurveTo(0, -22, 5.2, -19.5); c.lineTo(6, -9); c.quadraticCurveTo(0, -7.6, -6, -9); c.closePath(); fs(c, '#b3203a', 1.4);
+      broad(c, function () { c.beginPath(); c.moveTo(-6, -9); c.lineTo(-5.2, -19.5); c.quadraticCurveTo(0, -22, 5.2, -19.5); c.lineTo(6, -9); c.quadraticCurveTo(0, -7.6, -6, -9); c.closePath(); }); fs(c, '#b3203a', 1.4);
       rect(c, -6.2, -10.4, 12.4, 3.6, 1.2); fs(c, '#6a3d9a', 1.1);
       boaFace(c, skin, hair);
       arm(c, t, pose, skin, skin, true);
@@ -1733,7 +1738,7 @@
   function startArrival(id, docked) {
     var is = byId[id]; if (!is) return;
     if (G.booth && !docked && !reduceMotion && Math.sin(relTh(is, ship.x, ship.y)) < 0.35) { sailTo(id); return; }   // walk round to the front first
-    if (reduceMotion) { openIsle(id); return; }
+    if (reduceMotion) { if (G.booth) growth.train(id); openIsle(id); return; }   // no exercise to watch, but the visit still counts
     if (mode === 'chart') closeChart(true);
     if (G.ashore) { shore.land(is); lastNear = null; return; }
     var first = !visited[id], a = G.arrival(is, first);
@@ -1984,7 +1989,7 @@
   function update(dt) {
     zoomMul += (zoomTo - zoomMul) * (reduceMotion ? 1 : 1 - Math.exp(-dt * 2.4));
     zoom = zoomBase * zoomMul;
-    if (mode === 'arrive' && arrival && T - arrival.t0 > arrival.dur) finishArrival();
+    if (mode === 'arrive' && arrival && T - arrival.t0 > arrival.dur) { growth.train(arrival.id); finishArrival(); }   // skipping ahead opens the work but builds no muscle
     var ix = (keys.r ? 1 : 0) - (keys.l ? 1 : 0), iy = (keys.d ? 1 : 0) - (keys.u ? 1 : 0);
     var steering = mode === 'sail', want = null, thr = 0, best = G.top ? G.top() : G.maxv, top = best, fast = false;
     if (steering && (ix || iy)) { want = Math.atan2(iy, ix); thr = 1; auto = null; dropHint(); }
@@ -2431,7 +2436,8 @@
     get keys() { return keys; }, set keys(o) { keys = o; },
     get ctx() { return ctx; }, get crew() { return crewId; }, get visited() { return visited; }, get particles() { return particles; },
     el: el, isle: function (id) { return byId[id]; }, sailTo: sailTo, openIsle: openIsle, toast: toast, burst: burst, sharpen: sharpen, paintIsle: paintIsle,
-    get text() { return G.text; }, go: function (id) { if (mode === 'panel') closePanel(); if (mode === 'arrive') cancelArrival(); sailTo(id); },
+    get text() { return G.text; }, get gym() { return !!G.booth; }, get name() { return CREW[crewId]; },
+    muscle: function (b) { BUFF = b; drawBadge(); drawPortraits(); }, go: function (id) { if (mode === 'panel') closePanel(); if (mode === 'arrive') cancelArrival(); sailTo(id); },
     edge: edge, margin: margin, relTh: relTh, distSq: distSq, steerRound: steerRound, isles: function () { return ISLES; },
     paintLand: function (c, is) { LAND[is.id].paint(c, is); }, chest: chest, drawShip: drawShip, hexRgb: hexRgb,
     zoomIn: function (across, down) { zoomTo = clamp(Math.min(W / across, (H - 230) / down) / zoomBase, 1.1, 2.4); }, zoomOut: function () { zoomTo = 1; }
@@ -2609,6 +2615,7 @@
     var qm = q.get('mode'), sm = stored('uptime.mode');
     setWorld(WORLDS[qm] ? qm : WORLDS[sm] ? sm : 'sea', true);
     setStyle(q.get('style') || stored('uptime.style') || 'painted', true);
+    E.muscle(growth.strength());
     if (repair) repair.hud();
     setCrew(q.get('crew') || stored('uptime.crew') || 'barman', true);
     resize(true);

@@ -154,6 +154,7 @@ html.anime .game .jump { border-radius: 3px; border-width: 2.5px; }
 .growth-top .x { position: absolute; top: 0; right: 0; }
 .growth-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px 20px; margin: 18px 0 6px; padding: 14px 0; border-block: 2px dashed var(--line); }
 .growth-stats div { display: flex; align-items: center; gap: 12px; font-weight: 600; }
+.growth-stats div:nth-child(4) { grid-column: 1 / -1; }
 .pips { display: flex; flex-wrap: wrap; gap: 4px; }
 .pips i { width: 13px; height: 13px; border: 2px solid var(--ink); border-radius: 50%; background: #fff; }
 .pips .on { background: var(--gold); }
