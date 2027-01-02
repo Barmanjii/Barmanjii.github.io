@@ -274,15 +274,15 @@ html.anime .game .jump { border-radius: 3px; border-width: 2.5px; }
 .panel .route li:nth-child(2)::after { display: none; }
 
 /* ---------- the mode picker: neutral, so it reads the same whatever world is behind it ---------- */
-.gate { width: min(1000px, 100%); padding: 30px 30px 26px; background: #fff; color: #1d2127; border: 2px solid #1d2127; border-radius: 20px; box-shadow: 0 6px 0 #1d2127; animation: pop .4s ease-out; }
+.gate { width: min(1120px, 100%); padding: 30px 30px 26px; background: #fff; color: #1d2127; border: 2px solid #1d2127; border-radius: 20px; box-shadow: 0 6px 0 #1d2127; animation: pop .4s ease-out; }
 .gate .kicker { color: #5d6673; }
 .gate h1 { margin: 0; font: 750 clamp(1.9rem, 4vw, 2.7rem)/1.08 var(--display); font-stretch: 110%; letter-spacing: -0.01em; }
 .gate-sub { margin: 10px 0 0; color: #5d6673; font-size: 1.02rem; }
-.modes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-top: 22px; }
+.modes { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin-top: 22px; }
 .mode { display: flex; flex-direction: column; gap: 6px; padding: 10px 10px 14px; border: 2px solid #1d2127; border-radius: 14px; background: #fff; color: #1d2127; text-align: left; font: inherit; text-decoration: none; cursor: pointer; box-shadow: 0 3px 0 #1d2127; transition: transform .12s ease, box-shadow .12s ease; }
 .mode:hover { transform: translateY(-2px); box-shadow: 0 5px 0 #1d2127; text-decoration: none; color: #1d2127; }
 .mode:focus-visible { outline: 3px solid #0b62a4; outline-offset: 3px; }
-.mode canvas { display: block; width: 100%; height: auto; aspect-ratio: 300 / 176; margin-bottom: 4px; border: 1.5px solid #d5dce1; border-radius: 9px; background: #f1f3f5; }
+.mode canvas, .mode svg { display: block; width: 100%; height: auto; aspect-ratio: 300 / 176; margin-bottom: 4px; border: 1.5px solid #d5dce1; border-radius: 9px; background: #f1f3f5; }
 .mode b { padding: 0 4px; font: 700 1.15rem/1.2 var(--display); }
 .mode span { padding: 0 4px; color: #5d6673; font-size: 0.9rem; line-height: 1.45; }
 
@@ -316,6 +316,7 @@ html[data-world=gym] .game .status::before { background: #f26b1d; }
 html[data-world=gym] .game .go:hover { background: #343a42; }
 
 /* ---------- small screens ---------- */
+@media (min-width: 761px) and (max-width: 980px) { .modes { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 760px) {
   .plate { padding: 6px 10px 6px 6px; border-radius: 12px; }
   .plate-flag { width: 34px; height: 34px; }
@@ -367,7 +368,7 @@ html[data-world=gym] .game .go:hover { background: #343a42; }
   .gate-sub { font-size: 0.95rem; }
   .modes { grid-template-columns: 1fr; gap: 10px; margin-top: 16px; }
   .mode { display: grid; grid-template-columns: 116px minmax(0, 1fr); grid-template-rows: auto 1fr; column-gap: 12px; row-gap: 2px; align-items: start; padding: 8px; }
-  .mode canvas { grid-row: span 2; margin: 0; }
+  .mode canvas, .mode svg { grid-row: span 2; margin: 0; }
   .mode b { padding: 4px 0 0; font-size: 1.05rem; }
   .mode span { padding: 0; font-size: 0.85rem; }
   html[data-world=gym] .game .plate-name { font-size: 1.3rem; }
@@ -406,11 +407,12 @@ html.pixel[data-world=gym] .game :is(.plate-name, .lore, .next b, .chart-list b,
 #p3d { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 30; pointer-events: none; opacity: 0; transition: opacity .35s ease; }
 #p3d.on { opacity: 1; }
 html.pixel #p3d { image-rendering: pixelated; }
+html.p3d .mode svg { aspect-ratio: 3 / 2; }
 html.p3d .mode canvas { aspect-ratio: 3 / 2; background: linear-gradient(180deg, #f6f7f9, #e9edf1); }
 .gate.diving { pointer-events: none; opacity: 0; transition: opacity .45s ease .1s; }
 @media (max-width: 760px) {
   html.p3d .mode { grid-template-columns: 128px minmax(0, 1fr); }
-  html.p3d .mode canvas { aspect-ratio: 1; }
+  html.p3d .mode canvas, html.p3d .mode svg { aspect-ratio: 1; }
 }
 
 /* ---------- arriving somewhere: a card with where you are (and, in the gym, how to do the exercise) ---------- */
@@ -524,7 +526,7 @@ html:not(.sea) .lore { display: none; }
 .course-ship { position: absolute; left: -3px; top: 0; width: 24px; height: 34px; display: none; background: var(--paper); transition: transform .45s cubic-bezier(.4, 0, .2, 1); }
 .course-ship svg { width: 24px; height: 34px; fill: var(--ink); }
 .course.on .course-ship { display: block; }
-.sea-link { align-self: flex-start; margin-top: auto; color: var(--link); font-size: 0.95rem; }
+.sea-link { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; margin: auto 0 0; font-size: 0.95rem; }
 .log main { padding: 68px 0 40px; }
 .log .isle, .log-group { scroll-margin-top: 48px; }
 .log > main > * + * { margin-top: 76px; }
