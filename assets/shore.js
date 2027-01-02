@@ -3,7 +3,8 @@
 window.UptimeShore = function (k, E) {
   'use strict';
   var SQ = k.SQ, OL = k.OL, ship = k.ship, el = k.doc.getElementById('ashore'), TAU = Math.PI * 2;
-  var CELL = 4, RUN = 215, WALK = 105, DIG = 1.9, maps = {};
+  var CELL = 4, RUN = 215, WALK = 105, maps = {};
+  function digTime() { return 1.9 * (1 - 0.45 * E.growth.strength()); }   // the gym pays off here
   var $ = function (id) { return k.doc.getElementById(id); };
   var ui = { kick: $('ashore-kick'), title: $('ashore-title'), line: $('ashore-line'), dig: $('ashore-dig'), digText: $('ashore-dig-text'), skip: $('ashore-skip'), leave: $('ashore-leave') };
 
@@ -145,7 +146,7 @@ window.UptimeShore = function (k, E) {
         strokes = n; var s = world(M.x);
         for (var i = 0; i < 9; i++) E.particles.push({ x: s[0], y: s[1], vx: -20 + Math.random() * 110, vy: -110 - Math.random() * 90, life: 0.55, age: 0, c: i % 2 ? '#8d5d31' : '#c99d57', r: Math.random() * 6, s: 0.55 });
       }
-      if (on > DIG + 0.45) open();
+      if (on > digTime() + 0.45) open();
       return;
     }
     if (E.mode !== 'shore') return;
@@ -174,7 +175,7 @@ window.UptimeShore = function (k, E) {
   /* ------------------------------------------------------------ drawing */
   // The X, the hole and the chest, in the island's own space. Drawn on every island, so opened chests show from the sea.
   function drawSpot(c, place, t) {
-    var x = mapOf(place).x, been = !!E.visited[place.id], dig = is === place && phase === 'dig' ? k.clamp((k.now() - t0) / DIG, 0, 1) : been ? 1 : 0;
+    var x = mapOf(place).x, been = !!E.visited[place.id], dig = is === place && phase === 'dig' ? k.clamp((k.now() - t0) / digTime(), 0, 1) : been ? 1 : 0;
     c.save(); c.translate(x[0], x[1]);
     if (dig < 1) {
       c.lineCap = 'round'; c.globalAlpha = 1 - dig;

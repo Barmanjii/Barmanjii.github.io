@@ -259,6 +259,37 @@ test('skills: opening everything earns the captain card', async ({ page }) => {
   expect(await page.evaluate(() => document.getElementById('growth').scrollWidth <= document.getElementById('growth').clientWidth)).toBe(true);
 });
 
+test('gym: a finished exercise builds strength, a skipped one does not', async ({ page }) => {
+  await openGame(page, 'gym');
+  const arrive = (id) => page.evaluate((id) => { const u = window.__uptime; u.sailTo(id); for (let i = 0; i < 4000 && u.mode() !== 'arrive'; i++) u.step(1, 1 / 60); }, id);
+  const strength = () => page.evaluate(() => Math.round(window.__uptime.growth.strength() * 12));
+  await arrive('home');
+  await page.locator('#arrive-go').click();
+  await expect(page.locator('.gain')).toContainText('Finish the exercise');
+  expect(await strength()).toBe(0);
+  await page.locator('#panel-close').click();
+  await arrive('two-regions');
+  await page.evaluate(() => { const u = window.__uptime; for (let i = 0; i < 1200 && u.mode() !== 'panel'; i++) u.step(1, 1 / 60); });
+  await expect(page.locator('.gain')).toContainText('1 of 12');
+  expect(await strength()).toBe(1);
+  await page.goto('/index.html?mode=sea&intro=0&debug=1');
+  await page.waitForFunction(() => window.__uptime);
+  expect(await strength()).toBe(1);   // kept for the next visit, and carried to the sea
+});
+
+test('strength makes digging quicker', async ({ page }) => {
+  const dig = () => page.evaluate(() => { const u = window.__uptime; u.shore.act(); let n = 0; for (let i = 0; i < 900 && u.mode() !== 'panel'; i++) { u.step(1, 1 / 60); if (u.shore.phase() === 'dig') n++; } return n; });
+  await openGame(page, 'sea');
+  await page.evaluate(landOn, 'home');
+  const weak = await dig();
+  await page.evaluate((ids) => { localStorage.setItem('uptime.visited', '[]'); localStorage.setItem('uptime.trained', JSON.stringify(ids)); }, PLACES);
+  await openGame(page, 'sea');
+  await page.evaluate(landOn, 'home');
+  const strong = await dig();
+  expect(strong).toBeGreaterThan(20);
+  expect(strong).toBeLessThan(weak * 0.75);
+});
+
 test('crew names saved by an earlier visit still work', async ({ page }) => {
   await openGame(page, 'sea', '&crew=mira');
   await expect(page.locator('input[name="crew"]:checked')).toHaveValue('boa');
